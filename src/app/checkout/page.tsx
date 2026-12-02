@@ -1,0 +1,244 @@
+
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+
+import useCartStore from "@/store/useCartStore";
+import {
+  shippingAddressSchema,
+  type ShippingAddressInput,
+} from "@/lib/validations";
+
+export default function CheckoutPage() {
+  const router = useRouter();
+  const cartItems = useCartStore((state) => state.cartItems);
+  const clearCart = useCartStore((state) => state.clearCart);
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [orderNumber, setOrderNumber] = useState("");
+
+  const subtotal = cartItems.reduce(
+    (total, item) => total + item.price * item.quantity,
+    0
+  );
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ShippingAddressInput>({
+    resolver: zodResolver(shippingAddressSchema),
+  });
+
+  async function onSubmit(data: ShippingAddressInput) {
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          shippingAddress: data,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Failed to place order");
+      }
+
+      clearCart();
+      setOrderNumber(result.orderNumber);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Something went wrong"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (orderNumber) {
+    return (
+      <main className="mx-auto max-w-2xl px-6 py-20 text-center">
+        <h1 className="mb-4 text-3xl font-bold text-green-700">
+          Order Placed Successfully!
+        </h1>
+
+        <p className="mb-2 text-gray-600">
+          Thank you for shopping with ShopEase.
+        </p>
+
+        <p className="mb-6 font-semibold">
+          Order Number: {orderNumber}
+        </p>
+
+        <Link
+          href="/products"
+          className="rounded-lg bg-black px-6 py-3 text-white"
+        >
+          Continue Shopping
+        </Link>
+      </main>
+    );
+  }
+
+  if (cartItems.length === 0) {
+    return (
+      <main className="mx-auto max-w-4xl px-6 py-20 text-center">
+        <h1 className="mb-4 text-3xl font-bold">Your cart is empty</h1>
+        <Link href="/products" className="text-blue-600 underline">
+          Continue Shopping
+        </Link>
+      </main>
+    );
+  }
+
+  return (
+    <main className="mx-auto grid max-w-6xl gap-10 px-6 py-10 md:grid-cols-2">
+      <section>
+        <h1 className="mb-6 text-3xl font-bold">Checkout</h1>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <div>
+            <input
+              {...register("name")}
+              placeholder="Full Name"
+              className="w-full rounded-lg border p-3"
+            />
+            <p className="text-sm text-red-600">{errors.name?.message}</p>
+          </div>
+
+          <div>
+            <input
+              {...register("phone")}
+              placeholder="10-digit Phone Number"
+              className="w-full rounded-lg border p-3"
+            />
+            <p className="text-sm text-red-600">{errors.phone?.message}</p>
+          </div>
+
+          <div>
+            <textarea
+              {...register("address")}
+              placeholder="Full Address"
+              className="w-full rounded-lg border p-3"
+            />
+            <p className="text-sm text-red-600">
+              {errors.address?.message}
+            </p>
+          </div>
+
+          <div>
+            <input
+              {...register("city")}
+              placeholder="City"
+              className="w-full rounded-lg border p-3"
+            />
+            <p className="text-sm text-red-600">{errors.city?.message}</p>
+          </div>
+
+          <div>
+            <input
+              {...register("state")}
+              placeholder="State"
+              className="w-full rounded-lg border p-3"
+            />
+            <p className="text-sm text-red-600">{errors.state?.message}</p>
+          </div>
+
+          <div>
+            <input
+              {...register("postalCode")}
+              placeholder="6-digit PIN Code"
+              className="w-full rounded-lg border p-3"
+            />
+            <p className="text-sm text-red-600">
+              {errors.postalCode?.message}
+            </p>
+          </div>
+
+          <div>
+            <input
+              {...register("country")}
+              placeholder="Country"
+              defaultValue="India"
+              className="w-full rounded-lg border p-3"
+            />
+            <p className="text-sm text-red-600">
+              {errors.country?.message}
+            </p>
+          </div>
+
+          <div className="rounded-lg border p-4">
+            <p className="font-semibold">Payment Method</p>
+            <p className="text-gray-600">Cash on Delivery (COD)</p>
+          </div>
+
+          {error && (
+            <p className="rounded-lg bg-red-100 p-3 text-red-700">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-lg bg-black px-6 py-3 text-white disabled:opacity-50"
+          >
+            {loading ? "Placing Order..." : "Place Order"}
+          </button>
+        </form>
+      </section>
+
+      <section className="h-fit rounded-xl border p-6">
+        <h2 className="mb-5 text-xl font-bold">Order Summary</h2>
+
+        {cartItems.map((item) => (
+          <div
+            key={`${item.productId}-${item.variant}`}
+            className="mb-4 flex justify-between gap-4"
+          >
+            <div>
+              <p className="font-medium">{item.name}</p>
+              <p className="text-sm text-gray-500">
+                Quantity: {item.quantity}
+                {item.variant && ` | ${item.variant}`}
+              </p>
+            </div>
+
+            <p className="font-medium">
+              ₹{item.price * item.quantity}
+            </p>
+          </div>
+        ))}
+
+        <div className="mt-5 border-t pt-4">
+          <div className="flex justify-between">
+            <span>Subtotal</span>
+            <span>₹{subtotal}</span>
+          </div>
+
+          <div className="mt-2 flex justify-between">
+            <span>Shipping</span>
+            <span>Free</span>
+          </div>
+
+          <div className="mt-4 flex justify-between text-lg font-bold">
+            <span>Total</span>
+            <span>₹{subtotal}</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}
