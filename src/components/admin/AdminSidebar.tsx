@@ -9,6 +9,7 @@ const navigation = [
   { label: "Products", href: "/admin/products", icon: "□" },
   { label: "Orders", href: "/admin/orders", icon: "▤" },
   { label: "Users", href: "/admin/users", icon: "♙" },
+  { label: "Reviews", href: "/admin/reviews", icon: "★" },
   { label: "Revenue", href: "/admin/revenue", icon: "↗" },
 ];
 
@@ -83,6 +84,7 @@ export default function AdminSidebar() {
           <Link href="/admin" className="text-lg font-bold text-slate-900">
             ShopEase <span className="text-indigo-600">Admin</span>
           </Link>
+
           <Link
             href="/"
             className="text-sm font-medium text-slate-500 hover:text-indigo-600"

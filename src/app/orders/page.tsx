@@ -25,6 +25,15 @@ type Order = {
   createdAt: string;
 };
 
+type UserReview = {
+  _id: string;
+  product: string;
+  rating: number;
+  comment: string;
+  isVerifiedPurchase: boolean;
+  createdAt: string;
+};
+
 const getStatusStyle = (status: string) => {
   switch (status) {
     case "PLACED":
@@ -44,6 +53,7 @@ const getStatusStyle = (status: string) => {
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
+  const [reviews, setReviews] = useState<Record<string, UserReview>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -51,19 +61,52 @@ export default function OrdersPage() {
   const [comments, setComments] = useState<Record<string, string>>({});
   const [reviewMessages, setReviewMessages] = useState<Record<string, string>>({});
   const [reviewLoading, setReviewLoading] = useState<Record<string, boolean>>({});
-  const [reviewedProducts, setReviewedProducts] = useState<string[]>([]);
+
+  async function fetchMyReviews() {
+    const response = await fetch("/api/reviews/my", {
+      cache: "no-store",
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to fetch reviews");
+    }
+
+    const reviewMap: Record<string, UserReview> = {};
+
+    for (const review of data.reviews || []) {
+      const productId =
+        typeof review.product === "string"
+          ? review.product
+          : String(review.product);
+
+      reviewMap[productId] = {
+        ...review,
+        product: productId,
+      };
+    }
+
+    setReviews(reviewMap);
+  }
 
   useEffect(() => {
-    async function fetchOrders() {
+    async function fetchData() {
       try {
-        const response = await fetch("/api/orders/my-orders");
-        const data = await response.json();
+        const [ordersResponse] = await Promise.all([
+          fetch("/api/orders/my-orders", { cache: "no-store" }),
+          fetchMyReviews(),
+        ]);
 
-        if (!response.ok) {
-          throw new Error(data.message || "Failed to fetch orders");
+        const ordersData = await ordersResponse.json();
+
+        if (!ordersResponse.ok) {
+          throw new Error(
+            ordersData.message || "Failed to fetch orders"
+          );
         }
 
-        setOrders(data.orders || []);
+        setOrders(ordersData.orders || []);
       } catch (err) {
         setError(
           err instanceof Error ? err.message : "Something went wrong"
@@ -73,7 +116,7 @@ export default function OrdersPage() {
       }
     }
 
-    fetchOrders();
+    fetchData();
   }, []);
 
   async function handleReviewSubmit(productId: string) {
@@ -98,19 +141,16 @@ export default function OrdersPage() {
     }));
 
     try {
-      const response = await fetch(
-        `/api/products/${productId}/reviews`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            rating: ratings[productId] ?? 5,
-            comment,
-          }),
-        }
-      );
+      const response = await fetch(`/api/products/${productId}/reviews`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          rating: ratings[productId] ?? 5,
+          comment,
+        }),
+      });
 
       const data = await response.json();
 
@@ -122,20 +162,24 @@ export default function OrdersPage() {
         return;
       }
 
+      await fetchMyReviews();
+
       setReviewMessages((current) => ({
         ...current,
         [productId]: "Review submitted successfully!",
       }));
 
-      setReviewedProducts((current) => [...current, productId]);
       setComments((current) => ({
         ...current,
         [productId]: "",
       }));
-    } catch {
+    } catch (err) {
       setReviewMessages((current) => ({
         ...current,
-        [productId]: "Something went wrong. Please try again.",
+        [productId]:
+          err instanceof Error
+            ? err.message
+            : "Something went wrong. Please try again.",
       }));
     } finally {
       setReviewLoading((current) => ({
@@ -176,9 +220,7 @@ export default function OrdersPage() {
     <main className="min-h-screen bg-gray-50 px-4 py-10 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto">
         <div className="mb-8">
-          <p className="text-sm font-medium text-blue-600">
-            Your Account
-          </p>
+          <p className="text-sm font-medium text-blue-600">Your Account</p>
           <h1 className="mt-2 text-3xl font-bold text-gray-800">
             My Orders
           </h1>
@@ -190,9 +232,7 @@ export default function OrdersPage() {
         <div className="mb-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 className="font-semibold text-gray-800">
-                Order History
-              </h2>
+              <h2 className="font-semibold text-gray-800">Order History</h2>
               <p className="mt-1 text-sm text-gray-500">
                 {orders.length} {orders.length === 1 ? "order" : "orders"} placed
               </p>
@@ -212,15 +252,12 @@ export default function OrdersPage() {
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-blue-50 text-3xl">
               📦
             </div>
-
             <h2 className="mt-5 text-xl font-bold text-gray-800">
               No Orders Yet
             </h2>
-
             <p className="mt-2 text-sm text-gray-500">
               You have not placed any orders yet.
             </p>
-
             <Link
               href="/products"
               className="mt-6 inline-block rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
@@ -256,7 +293,6 @@ export default function OrdersPage() {
                     >
                       {order.status}
                     </span>
-
                     <div>
                       <p className="text-xs text-gray-500">Order Total</p>
                       <p className="text-xl font-bold text-blue-600">
@@ -272,124 +308,153 @@ export default function OrdersPage() {
                   </h3>
 
                   <div className="space-y-4">
-                    {order.items.map((item, index) => (
-                      <div
-                        key={`${order._id}-${index}`}
-                        className="flex flex-col gap-4 border-b border-gray-100 pb-4 last:border-0 last:pb-0"
-                      >
-                        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                          <div className="flex items-center gap-4">
-                            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100">
-                              {item.image &&
-                              (item.image.startsWith("http") ||
-                                item.image.startsWith("/")) ? (
-                                <img
-                                  src={item.image}
-                                  alt={item.name}
-                                  className="h-full w-full object-cover"
-                                />
-                              ) : (
-                                <span className="text-2xl">
-                                  {item.image || "📦"}
-                                </span>
-                              )}
-                            </div>
+                    {order.items.map((item, index) => {
+                      const submittedReview = reviews[item.product];
 
-                            <div>
-                              <p className="font-semibold text-gray-800">
-                                {item.name}
-                              </p>
-                              <p className="mt-1 text-sm text-gray-500">
-                                Quantity: {item.quantity}
-                              </p>
-                              {item.variant && (
-                                <p className="mt-1 text-sm text-gray-500">
-                                  Variant: {item.variant}
+                      return (
+                        <div
+                          key={`${order._id}-${index}`}
+                          className="flex flex-col gap-4 border-b border-gray-100 pb-4 last:border-0 last:pb-0"
+                        >
+                          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                            <div className="flex items-center gap-4">
+                              <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100">
+                                {item.image &&
+                                (item.image.startsWith("http") ||
+                                  item.image.startsWith("/")) ? (
+                                  <img
+                                    src={item.image}
+                                    alt={item.name}
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  <span className="text-2xl">
+                                    {item.image || "📦"}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div>
+                                <p className="font-semibold text-gray-800">
+                                  {item.name}
                                 </p>
-                              )}
-                            </div>
-                          </div>
-
-                          <p className="font-semibold text-gray-800">
-                            ₹{(item.price * item.quantity).toLocaleString("en-IN")}
-                          </p>
-                        </div>
-
-                        {order.status === "DELIVERED" && (
-                          <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 sm:max-w-md">
-                            {reviewedProducts.includes(item.product) ? (
-                              <p className="text-sm font-medium text-green-600">
-                                ✓ Review submitted successfully.
-                              </p>
-                            ) : (
-                              <>
-                                <h4 className="font-semibold text-gray-800">
-                                  Rate this product
-                                </h4>
-
-                                <div className="mt-3 flex flex-wrap items-center gap-3">
-                                  <label
-                                    htmlFor={`rating-${order._id}-${index}`}
-                                    className="text-sm text-gray-600"
-                                  >
-                                    Your Rating
-                                  </label>
-
-                                  <select
-                                    id={`rating-${order._id}-${index}`}
-                                    value={ratings[item.product] ?? 5}
-                                    onChange={(event) =>
-                                      setRatings((current) => ({
-                                        ...current,
-                                        [item.product]: Number(event.target.value),
-                                      }))
-                                    }
-                                    className="rounded-lg border border-gray-300 bg-white p-2 text-sm"
-                                  >
-                                    <option value={5}>5 - Excellent</option>
-                                    <option value={4}>4 - Very Good</option>
-                                    <option value={3}>3 - Good</option>
-                                    <option value={2}>2 - Fair</option>
-                                    <option value={1}>1 - Poor</option>
-                                  </select>
-                                </div>
-
-                                <textarea
-                                  value={comments[item.product] ?? ""}
-                                  onChange={(event) =>
-                                    setComments((current) => ({
-                                      ...current,
-                                      [item.product]: event.target.value,
-                                    }))
-                                  }
-                                  placeholder="Share your product experience..."
-                                  rows={3}
-                                  minLength={3}
-                                  className="mt-3 w-full rounded-lg border border-gray-300 bg-white p-3 text-sm outline-none focus:border-blue-600"
-                                />
-
-                                {reviewMessages[item.product] && (
-                                  <p className="mt-2 text-sm text-blue-600">
-                                    {reviewMessages[item.product]}
+                                <p className="mt-1 text-sm text-gray-500">
+                                  Quantity: {item.quantity}
+                                </p>
+                                {item.variant && (
+                                  <p className="mt-1 text-sm text-gray-500">
+                                    Variant: {item.variant}
                                   </p>
                                 )}
+                              </div>
+                            </div>
 
-                                <button
-                                  type="button"
-                                  onClick={() => handleReviewSubmit(item.product)}
-                                  disabled={reviewLoading[item.product]}
-                                  className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
-                                >
-                                  {reviewLoading[item.product]
-                                    ? "Submitting..."
-                                    : "Submit Review"}
-                                </button>
-                              </>
-                            )}
+                            <p className="font-semibold text-gray-800">
+                              ₹{(item.price * item.quantity).toLocaleString("en-IN")}
+                            </p>
                           </div>
-                        )}
-                      </div>
-                    ))}
+
+                          {order.status === "DELIVERED" && (
+                            <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 sm:max-w-md">
+                              {submittedReview ? (
+                                <>
+                                  <div className="flex items-center justify-between gap-2">
+                                    <h4 className="font-semibold text-gray-800">
+                                      Your Submitted Review
+                                    </h4>
+                                    <span className="text-xs font-medium text-green-600">
+                                      ✓ Verified Purchase
+                                    </span>
+                                  </div>
+
+                                  <p className="mt-3 text-lg text-yellow-500">
+                                    {"★".repeat(submittedReview.rating)}
+                                    {"☆".repeat(5 - submittedReview.rating)}
+                                  </p>
+
+                                  <p className="mt-2 text-sm text-gray-700">
+                                    {submittedReview.comment}
+                                  </p>
+
+                                  <p className="mt-2 text-xs text-gray-500">
+                                    Submitted on{" "}
+                                    {new Date(
+                                      submittedReview.createdAt
+                                    ).toLocaleDateString("en-IN")}
+                                  </p>
+                                </>
+                              ) : (
+                                <>
+                                  <h4 className="font-semibold text-gray-800">
+                                    Rate this product
+                                  </h4>
+
+                                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                                    <label
+                                      htmlFor={`rating-${order._id}-${index}`}
+                                      className="text-sm text-gray-600"
+                                    >
+                                      Your Rating
+                                    </label>
+
+                                    <select
+                                      id={`rating-${order._id}-${index}`}
+                                      value={ratings[item.product] ?? 5}
+                                      onChange={(event) =>
+                                        setRatings((current) => ({
+                                          ...current,
+                                          [item.product]: Number(event.target.value),
+                                        }))
+                                      }
+                                      className="rounded-lg border border-gray-300 bg-white p-2 text-sm"
+                                    >
+                                      <option value={5}>5 - Excellent</option>
+                                      <option value={4}>4 - Very Good</option>
+                                      <option value={3}>3 - Good</option>
+                                      <option value={2}>2 - Fair</option>
+                                      <option value={1}>1 - Poor</option>
+                                    </select>
+                                  </div>
+
+                                  <textarea
+                                    value={comments[item.product] ?? ""}
+                                    onChange={(event) =>
+                                      setComments((current) => ({
+                                        ...current,
+                                        [item.product]: event.target.value,
+                                      }))
+                                    }
+                                    placeholder="Share your product experience..."
+                                    rows={3}
+                                    minLength={3}
+                                    className="mt-3 w-full rounded-lg border border-gray-300 bg-white p-3 text-sm outline-none focus:border-blue-600"
+                                  />
+
+                                  {reviewMessages[item.product] && (
+                                    <p className="mt-2 text-sm text-blue-600">
+                                      {reviewMessages[item.product]}
+                                    </p>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleReviewSubmit(item.product)
+                                    }
+                                    disabled={reviewLoading[item.product]}
+                                    className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                                  >
+                                    {reviewLoading[item.product]
+                                      ? "Submitting..."
+                                      : "Submit Review"}
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 

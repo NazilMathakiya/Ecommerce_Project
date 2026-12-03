@@ -49,7 +49,9 @@ export default function ProductDetailsPage() {
   useEffect(() => {
     async function fetchProduct() {
       try {
-        const response = await fetch(`/api/products/${params.id}`);
+        const response = await fetch(`/api/products/${params.id}`, {
+          cache: "no-store",
+        });
 
         if (!response.ok) {
           throw new Error("Product not found");
@@ -59,7 +61,10 @@ export default function ProductDetailsPage() {
         setProduct(data.product);
 
         const reviewResponse = await fetch(
-          `/api/products/${params.id}/reviews`
+          `/api/products/${params.id}/reviews`,
+          {
+            cache: "no-store",
+          }
         );
 
         if (!reviewResponse.ok) {
@@ -85,8 +90,14 @@ export default function ProductDetailsPage() {
   if (error || !product) {
     return (
       <main className="p-8 text-center">
-        <p className="text-red-600">{error || "Product not found."}</p>
-        <Link href="/products" className="mt-4 inline-block text-blue-600">
+        <p className="text-red-600">
+          {error || "Product not found."}
+        </p>
+
+        <Link
+          href="/products"
+          className="mt-4 inline-block text-blue-600"
+        >
           Back to Products
         </Link>
       </main>
@@ -95,7 +106,10 @@ export default function ProductDetailsPage() {
 
   return (
     <main className="min-h-screen bg-gray-50 px-8 py-12">
-      <Link href="/products" className="text-blue-600 hover:underline">
+      <Link
+        href="/products"
+        className="text-blue-600 hover:underline"
+      >
         ← Back to Products
       </Link>
 
@@ -105,7 +119,9 @@ export default function ProductDetailsPage() {
         </div>
 
         <div>
-          <p className="text-sm text-gray-500">{product.category}</p>
+          <p className="text-sm text-gray-500">
+            {product.category}
+          </p>
 
           <h1 className="mt-2 text-3xl font-bold text-gray-800">
             {product.name}
@@ -118,7 +134,9 @@ export default function ProductDetailsPage() {
           <div className="mt-3 flex items-center gap-2">
             <span className="text-yellow-500">
               {"★".repeat(Math.round(product.rating || 0))}
-              {"☆".repeat(5 - Math.round(product.rating || 0))}
+              {"☆".repeat(
+                5 - Math.round(product.rating || 0)
+              )}
             </span>
 
             <span className="text-sm text-gray-600">
@@ -149,25 +167,32 @@ export default function ProductDetailsPage() {
                 value={
                   selectedVariant
                     .split(" | ")
-                    .find((item) => item.startsWith(`${variant.name}:`))
+                    .find((item) =>
+                      item.startsWith(`${variant.name}:`)
+                    )
                     ?.split(": ")[1] || ""
                 }
                 onChange={(event) => {
                   const current = selectedVariant
                     .split(" | ")
                     .filter(
-                      (item) => !item.startsWith(`${variant.name}:`)
+                      (item) =>
+                        !item.startsWith(`${variant.name}:`)
                     );
 
                   if (event.target.value) {
-                    current.push(`${variant.name}: ${event.target.value}`);
+                    current.push(
+                      `${variant.name}: ${event.target.value}`
+                    );
                   }
 
                   setSelectedVariant(current.join(" | "));
                 }}
                 className="w-full rounded-lg border p-2"
               >
-                <option value="">Choose {variant.name}</option>
+                <option value="">
+                  Choose {variant.name}
+                </option>
 
                 {variant.options.map((option) => (
                   <option key={option} value={option}>
@@ -208,7 +233,9 @@ export default function ProductDetailsPage() {
 
         <div className="mt-6 space-y-5">
           {reviews.length === 0 ? (
-            <p className="text-gray-500">No reviews yet.</p>
+            <p className="text-gray-500">
+              No reviews yet.
+            </p>
           ) : (
             reviews.map((review) => (
               <div
@@ -221,7 +248,9 @@ export default function ProductDetailsPage() {
                   </p>
 
                   <span className="text-sm text-gray-500">
-                    {new Date(review.createdAt).toLocaleDateString()}
+                    {new Date(
+                      review.createdAt
+                    ).toLocaleDateString()}
                   </span>
                 </div>
 
