@@ -1,8 +1,35 @@
 
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import useCartStore from "@/store/useCartStore";
+
+function CartProductImage({ image, name }: { image: string; name: string }) {
+  const [imageError, setImageError] = useState(false);
+
+  const isImageUrl =
+    image?.startsWith("https://") ||
+    image?.startsWith("http://") ||
+    image?.startsWith("/");
+
+  if (isImageUrl && !imageError) {
+    return (
+      <img
+        src={image}
+        alt={name}
+        onError={() => setImageError(true)}
+        className="h-full w-full rounded-lg object-contain p-2"
+      />
+    );
+  }
+
+  return (
+    <div className="flex h-full w-full items-center justify-center text-3xl text-gray-400">
+      {image && !isImageUrl ? image : "📦"}
+    </div>
+  );
+}
 
 export default function CartPage() {
   const cartItems = useCartStore((state) => state.cartItems);
@@ -43,8 +70,11 @@ export default function CartPage() {
                   className="flex flex-col justify-between gap-5 rounded-xl bg-white p-5 shadow-sm sm:flex-row sm:items-center"
                 >
                   <div className="flex items-center gap-4">
-                    <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-gray-100 text-4xl">
-                      {item.image}
+                    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-gray-100">
+                      <CartProductImage
+                        image={item.image}
+                        name={item.name}
+                      />
                     </div>
 
                     <div>
@@ -55,6 +85,12 @@ export default function CartPage() {
                       <p className="mt-1 text-blue-600">
                         ₹{item.price}
                       </p>
+
+                      {item.variant && (
+                        <p className="mt-1 text-sm text-gray-500">
+                          Variant: {item.variant}
+                        </p>
+                      )}
                     </div>
                   </div>
 

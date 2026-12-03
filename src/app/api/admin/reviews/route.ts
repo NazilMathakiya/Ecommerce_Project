@@ -4,9 +4,10 @@ import { getServerSession } from "next-auth";
 import mongoose from "mongoose";
 
 import authOptions from "@/lib/authOptions";
-import connectToDatabase from "@/lib/mongodb";
-import Review from "@/models/Review";
-import Product from "@/models/Product";
+import {
+  getAllReviewsForAdmin,
+  deleteReviewAsAdmin,
+} from "@/lib/services/review.service";
 
 async function checkAdmin() {
   const session = await getServerSession(authOptions);
@@ -31,15 +32,10 @@ async function checkAdmin() {
 export async function GET() {
   try {
     const authError = await checkAdmin();
+
     if (authError) return authError;
 
-    await connectToDatabase();
-
-    const reviews = await Review.find()
-      .populate("user", "name email")
-      .populate("product", "name images")
-      .sort({ createdAt: -1 })
-      .lean();
+    const reviews = await getAllReviewsForAdmin();
 
     return NextResponse.json({ reviews });
   } catch (error) {
@@ -55,9 +51,21 @@ export async function GET() {
 export async function DELETE(request: Request) {
   try {
     const authError = await checkAdmin();
+
     if (authError) return authError;
 
-    const { reviewId } = await request.json();
+    let body;
+
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { message: "Invalid request body" },
+        { status: 400 }
+      );
+    }
+
+    const { reviewId } = body;
 
     if (
       typeof reviewId !== "string" ||
@@ -69,45 +77,21 @@ export async function DELETE(request: Request) {
       );
     }
 
-    await connectToDatabase();
+    await deleteReviewAsAdmin(reviewId);
 
-    const review = await Review.findById(reviewId);
+    return NextResponse.json({
+      message: "Review deleted successfully",
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
 
-    if (!review) {
+    if (message === "REVIEW_NOT_FOUND") {
       return NextResponse.json(
         { message: "Review not found" },
         { status: 404 }
       );
     }
 
-    const productId = review.product;
-
-    await Review.findByIdAndDelete(reviewId);
-
-    const ratingData = await Review.aggregate([
-      {
-        $match: {
-          product: new mongoose.Types.ObjectId(String(productId)),
-        },
-      },
-      {
-        $group: {
-          _id: null,
-          averageRating: { $avg: "$rating" },
-          totalReviews: { $sum: 1 },
-        },
-      },
-    ]);
-
-    await Product.findByIdAndUpdate(productId, {
-      rating: ratingData[0]?.averageRating ?? 0,
-      numReviews: ratingData[0]?.totalReviews ?? 0,
-    });
-
-    return NextResponse.json({
-      message: "Review deleted successfully",
-    });
-  } catch (error) {
     console.error("Delete review error:", error);
 
     return NextResponse.json(

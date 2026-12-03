@@ -4,8 +4,10 @@ import mongoose from "mongoose";
 import { getServerSession } from "next-auth";
 
 import authOptions from "@/lib/authOptions";
-import connectToDatabase from "@/lib/mongodb";
-import Cart from "@/models/Cart";
+import {
+  getUserCart,
+  updateUserCart,
+} from "@/lib/services/cart.service";
 
 export async function GET() {
   try {
@@ -18,14 +20,10 @@ export async function GET() {
       );
     }
 
-    await connectToDatabase();
-
-    const cart = await Cart.findOne({
-      user: session.user.id,
-    }).populate("items.product");
+    const cart = await getUserCart(session.user.id);
 
     return NextResponse.json({
-      cart: cart ?? null,
+      cart,
     });
   } catch (error) {
     console.error("Get cart error:", error);
@@ -48,7 +46,16 @@ export async function PUT(request: Request) {
       );
     }
 
-    const body = await request.json();
+    let body;
+
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { message: "Invalid JSON body" },
+        { status: 400 }
+      );
+    }
 
     if (!Array.isArray(body.items)) {
       return NextResponse.json(
@@ -72,24 +79,9 @@ export async function PUT(request: Request) {
       }
     }
 
-    await connectToDatabase();
-
-    const items = body.items.map(
-      (item: {
-        productId: string;
-        variant: string;
-        quantity: number;
-      }) => ({
-        product: item.productId,
-        variant: item.variant,
-        quantity: item.quantity,
-      })
-    );
-
-    const cart = await Cart.findOneAndUpdate(
-      { user: session.user.id },
-      { $set: { items } },
-      { new: true, upsert: true, runValidators: true }
+    const cart = await updateUserCart(
+      session.user.id,
+      body.items
     );
 
     return NextResponse.json({

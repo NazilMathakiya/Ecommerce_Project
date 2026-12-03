@@ -4,16 +4,15 @@ import { getServerSession } from "next-auth";
 import mongoose from "mongoose";
 
 import authOptions from "@/lib/authOptions";
-import connectToDatabase from "@/lib/mongodb";
-import Product from "@/models/Product";
-import Review from "@/models/Review";
-import Order from "@/models/Order";
+import {
+  getProductReviews,
+  createProductReview,
+} from "@/lib/services/review.service";
 
 type RouteParams = {
   params: Promise<{ id: string }>;
 };
 
-// Get all reviews for a product
 export async function GET(
   request: Request,
   { params }: RouteParams
@@ -28,11 +27,7 @@ export async function GET(
       );
     }
 
-    await connectToDatabase();
-
-    const reviews = await Review.find({ product: id })
-      .populate("user", "name image")
-      .sort({ createdAt: -1 });
+    const reviews = await getProductReviews(id);
 
     return NextResponse.json({ reviews });
   } catch (error) {
@@ -45,7 +40,6 @@ export async function GET(
   }
 }
 
-// Add a product review
 export async function POST(
   request: Request,
   { params }: RouteParams
@@ -69,9 +63,20 @@ export async function POST(
       );
     }
 
-    const body = await request.json();
+    let body;
+
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { message: "Invalid request body" },
+        { status: 400 }
+      );
+    }
+
     const rating = Number(body.rating);
-    const comment = body.comment?.trim();
+    const comment =
+      typeof body.comment === "string" ? body.comment.trim() : "";
 
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
       return NextResponse.json(
@@ -80,71 +85,18 @@ export async function POST(
       );
     }
 
-    if (!comment || comment.length < 3) {
+    if (comment.length < 3 || comment.length > 1000) {
       return NextResponse.json(
-        { message: "Review must contain at least 3 characters" },
+        { message: "Review must contain 3 to 1000 characters" },
         { status: 400 }
       );
     }
 
-    await connectToDatabase();
-
-    const product = await Product.findById(id);
-
-    if (!product || !product.isActive) {
-      return NextResponse.json(
-        { message: "Product not found" },
-        { status: 404 }
-      );
-    }
-
-    const purchasedOrder = await Order.findOne({
-      user: session.user.id,
-      status: "DELIVERED",
-      "items.product": id,
-    });
-
-    if (!purchasedOrder) {
-      return NextResponse.json(
-        { message: "You can review this product after it is delivered" },
-        { status: 403 }
-      );
-    }
-
-    const existingReview = await Review.findOne({
-      product: id,
-      user: session.user.id,
-    });
-
-    if (existingReview) {
-      return NextResponse.json(
-        { message: "You have already reviewed this product" },
-        { status: 409 }
-      );
-    }
-
-    await Review.create({
-      product: id,
-      user: session.user.id,
+    await createProductReview({
+      productId: id,
+      userId: session.user.id,
       rating,
       comment,
-      isVerifiedPurchase: true,
-    });
-
-    const ratingData = await Review.aggregate([
-      { $match: { product: new mongoose.Types.ObjectId(id) } },
-      {
-        $group: {
-          _id: null,
-          averageRating: { $avg: "$rating" },
-          totalReviews: { $sum: 1 },
-        },
-      },
-    ]);
-
-    await Product.findByIdAndUpdate(id, {
-      rating: ratingData[0].averageRating,
-      numReviews: ratingData[0].totalReviews,
     });
 
     return NextResponse.json(
@@ -152,6 +104,29 @@ export async function POST(
       { status: 201 }
     );
   } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+
+    if (message === "PRODUCT_NOT_FOUND") {
+      return NextResponse.json(
+        { message: "Product not found" },
+        { status: 404 }
+      );
+    }
+
+    if (message === "PURCHASE_NOT_DELIVERED") {
+      return NextResponse.json(
+        { message: "You can review this product after it is delivered" },
+        { status: 403 }
+      );
+    }
+
+    if (message === "REVIEW_ALREADY_EXISTS") {
+      return NextResponse.json(
+        { message: "You have already reviewed this product" },
+        { status: 409 }
+      );
+    }
+
     if (
       error instanceof mongoose.mongo.MongoServerError &&
       error.code === 11000
