@@ -4,6 +4,10 @@ import { NextResponse } from "next/server";
 import connectToDatabase from "@/lib/mongodb";
 import Product from "@/models/Product";
 
+function escapeRegex(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 export async function GET(request: Request) {
   try {
     await connectToDatabase();
@@ -12,6 +16,7 @@ export async function GET(request: Request) {
 
     const search = searchParams.get("search") || "";
     const category = searchParams.get("category") || "";
+    const subCategory = searchParams.get("subCategory") || "";
     const brand = searchParams.get("brand") || "";
 
     const minPriceParam = searchParams.get("minPrice");
@@ -58,23 +63,31 @@ export async function GET(request: Request) {
     };
 
     if (search.trim()) {
-      const escapedSearch = search.trim().replace(
-        /[.*+?^${}()|[\]\\]/g,
-        "\\$&"
-      );
-
       filter.name = {
-        $regex: escapedSearch,
+        $regex: escapeRegex(search.trim()),
         $options: "i",
       };
     }
 
-    if (category) {
-      filter.category = category;
+    if (category.trim()) {
+      filter.category = {
+        $regex: `^${escapeRegex(category.trim())}$`,
+        $options: "i",
+      };
     }
 
-    if (brand) {
-      filter.brand = brand;
+    if (subCategory.trim()) {
+      filter.subCategory = {
+        $regex: `^${escapeRegex(subCategory.trim())}$`,
+        $options: "i",
+      };
+    }
+
+    if (brand.trim()) {
+      filter.brand = {
+        $regex: escapeRegex(brand.trim()),
+        $options: "i",
+      };
     }
 
     if (minPrice !== null || maxPrice !== null) {

@@ -10,6 +10,7 @@ type Product = {
   name: string;
   price: number;
   category: string;
+  subCategory?: string;
   description: string;
   images: string[];
   stock: number;
@@ -24,14 +25,21 @@ type Pagination = {
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
+
+  const [categories, setCategories] = useState<string[]>([]);
+  const [subCategories, setSubCategories] = useState<string[]>([]);
+  const [filtersLoading, setFiltersLoading] = useState(true);
+
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
+  const [subCategory, setSubCategory] = useState("");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [sort, setSort] = useState("newest");
 
   const [appliedSearch, setAppliedSearch] = useState("");
   const [appliedCategory, setAppliedCategory] = useState("");
+  const [appliedSubCategory, setAppliedSubCategory] = useState("");
   const [appliedMinPrice, setAppliedMinPrice] = useState("");
   const [appliedMaxPrice, setAppliedMaxPrice] = useState("");
   const [appliedSort, setAppliedSort] = useState("newest");
@@ -45,6 +53,59 @@ export default function ProductsPage() {
   const toggleWishlist = useCartStore((state) => state.toggleWishlist);
   const wishlist = useCartStore((state) => state.wishlist);
 
+  // Fetch all available categories from the database.
+  useEffect(() => {
+    async function fetchCategories() {
+      try {
+        const response = await fetch("/api/products/filters");
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch categories");
+        }
+
+        const data = await response.json();
+        setCategories(data.categories || []);
+      } catch {
+        setError("Unable to load categories. Please refresh the page.");
+      } finally {
+        setFiltersLoading(false);
+      }
+    }
+
+    fetchCategories();
+  }, []);
+
+  // Fetch subcategories whenever the selected category changes.
+  useEffect(() => {
+    async function fetchSubCategories() {
+      if (!category) {
+        setSubCategories([]);
+        return;
+      }
+
+      try {
+        const params = new URLSearchParams({ category });
+
+        const response = await fetch(
+          `/api/products/filters?${params.toString()}`
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch subcategories");
+        }
+
+        const data = await response.json();
+        setSubCategories(data.subCategories || []);
+      } catch {
+        setSubCategories([]);
+        setError("Unable to load subcategories. Please try again.");
+      }
+    }
+
+    fetchSubCategories();
+  }, [category]);
+
+  // Fetch products using the applied filters.
   useEffect(() => {
     async function fetchProducts() {
       setLoading(true);
@@ -59,6 +120,11 @@ export default function ProductsPage() {
 
         if (appliedSearch) params.set("search", appliedSearch);
         if (appliedCategory) params.set("category", appliedCategory);
+
+        if (appliedSubCategory) {
+          params.set("subCategory", appliedSubCategory);
+        }
+
         if (appliedMinPrice) params.set("minPrice", appliedMinPrice);
         if (appliedMaxPrice) params.set("maxPrice", appliedMaxPrice);
 
@@ -70,7 +136,7 @@ export default function ProductsPage() {
 
         const data = await response.json();
 
-        setProducts(data.products);
+        setProducts(data.products || []);
         setPagination(data.pagination);
       } catch {
         setError("Unable to load products. Please try again.");
@@ -84,6 +150,7 @@ export default function ProductsPage() {
     page,
     appliedSearch,
     appliedCategory,
+    appliedSubCategory,
     appliedMinPrice,
     appliedMaxPrice,
     appliedSort,
@@ -111,6 +178,7 @@ export default function ProductsPage() {
     setPage(1);
     setAppliedSearch(search.trim());
     setAppliedCategory(category);
+    setAppliedSubCategory(subCategory);
     setAppliedMinPrice(minPrice.trim());
     setAppliedMaxPrice(maxPrice.trim());
     setAppliedSort(sort);
@@ -136,14 +204,37 @@ export default function ProductsPage() {
 
         <select
           value={category}
-          onChange={(event) => setCategory(event.target.value)}
-          className="rounded-lg border px-4 py-2"
+          onChange={(event) => {
+            setCategory(event.target.value);
+            setSubCategory("");
+          }}
+          disabled={filtersLoading}
+          className="rounded-lg border px-4 py-2 disabled:bg-gray-100"
         >
-          <option value="">All Categories</option>
-          <option value="Electronics">Electronics</option>
-          <option value="Fashion">Fashion</option>
-          <option value="Home & Kitchen">Home & Kitchen</option>
-          <option value="Books">Books</option>
+          <option value="">
+            {filtersLoading ? "Loading Categories..." : "All Categories"}
+          </option>
+
+          {categories.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={subCategory}
+          onChange={(event) => setSubCategory(event.target.value)}
+          disabled={!category || subCategories.length === 0}
+          className="rounded-lg border px-4 py-2 disabled:bg-gray-100 disabled:text-gray-400"
+        >
+          <option value="">All Subcategories</option>
+
+          {subCategories.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
         </select>
 
         <select
@@ -212,6 +303,7 @@ export default function ProductsPage() {
 
                 <p className="mt-1 text-sm text-gray-500">
                   {product.category}
+                  {product.subCategory && ` / ${product.subCategory}`}
                 </p>
 
                 <p className="mt-2 font-bold text-blue-600">
