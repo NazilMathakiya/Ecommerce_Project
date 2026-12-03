@@ -145,11 +145,10 @@ export default function AdminOrdersPage() {
 
   async function updateStatus(orderId: string, status: string) {
     const needsReason = [
-      "REJECTED",
-      "CANCELLED",
-      "RETURNED",
-      "RETURN_REJECTED",
-    ].includes(status);
+  "REJECTED",
+  "CANCELLED",
+  "RETURN_REJECTED",
+].includes(status);
 
     let reason = "";
 

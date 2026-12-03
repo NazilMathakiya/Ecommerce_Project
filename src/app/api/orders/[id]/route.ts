@@ -58,12 +58,11 @@ export async function PATCH(
       typeof body.reason === "string" ? body.reason.trim() : "";
 
     const reasonRequired = [
-      "CANCELLED",
-      "REJECTED",
-      "RETURN_REQUESTED",
-      "RETURNED",
-      "RETURN_REJECTED",
-    ].includes(newStatus);
+  "CANCELLED",
+  "REJECTED",
+  "RETURN_REQUESTED",
+  "RETURN_REJECTED",
+].includes(newStatus);
 
     if (reasonRequired && (reason.length < 3 || reason.length > 500)) {
       return NextResponse.json(
