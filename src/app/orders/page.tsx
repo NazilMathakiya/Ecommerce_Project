@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 type OrderItem = {
+  product: string;
   name: string;
   image: string;
   price: number;
@@ -46,6 +47,12 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [ratings, setRatings] = useState<Record<string, number>>({});
+  const [comments, setComments] = useState<Record<string, string>>({});
+  const [reviewMessages, setReviewMessages] = useState<Record<string, string>>({});
+  const [reviewLoading, setReviewLoading] = useState<Record<string, boolean>>({});
+  const [reviewedProducts, setReviewedProducts] = useState<string[]>([]);
+
   useEffect(() => {
     async function fetchOrders() {
       try {
@@ -68,6 +75,75 @@ export default function OrdersPage() {
 
     fetchOrders();
   }, []);
+
+  async function handleReviewSubmit(productId: string) {
+    const comment = comments[productId]?.trim() || "";
+
+    if (comment.length < 3) {
+      setReviewMessages((current) => ({
+        ...current,
+        [productId]: "Review must contain at least 3 characters.",
+      }));
+      return;
+    }
+
+    setReviewLoading((current) => ({
+      ...current,
+      [productId]: true,
+    }));
+
+    setReviewMessages((current) => ({
+      ...current,
+      [productId]: "",
+    }));
+
+    try {
+      const response = await fetch(
+        `/api/products/${productId}/reviews`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            rating: ratings[productId] ?? 5,
+            comment,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setReviewMessages((current) => ({
+          ...current,
+          [productId]: data.message || "Failed to submit review.",
+        }));
+        return;
+      }
+
+      setReviewMessages((current) => ({
+        ...current,
+        [productId]: "Review submitted successfully!",
+      }));
+
+      setReviewedProducts((current) => [...current, productId]);
+      setComments((current) => ({
+        ...current,
+        [productId]: "",
+      }));
+    } catch {
+      setReviewMessages((current) => ({
+        ...current,
+        [productId]: "Something went wrong. Please try again.",
+      }));
+    } finally {
+      setReviewLoading((current) => ({
+        ...current,
+        [productId]: false,
+      }));
+    }
+  }
 
   if (loading) {
     return (
@@ -99,7 +175,6 @@ export default function OrdersPage() {
   return (
     <main className="min-h-screen bg-gray-50 px-4 py-10 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto">
-
         <div className="mb-8">
           <p className="text-sm font-medium text-blue-600">
             Your Account
@@ -200,43 +275,119 @@ export default function OrdersPage() {
                     {order.items.map((item, index) => (
                       <div
                         key={`${order._id}-${index}`}
-                        className="flex flex-col justify-between gap-4 border-b border-gray-100 pb-4 last:border-0 last:pb-0 sm:flex-row sm:items-center"
+                        className="flex flex-col gap-4 border-b border-gray-100 pb-4 last:border-0 last:pb-0"
                       >
-                        <div className="flex items-center gap-4">
-                          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100">
-                            {item.image &&
-                            (item.image.startsWith("http") ||
-                              item.image.startsWith("/")) ? (
-                              <img
-                                src={item.image}
-                                alt={item.name}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <span className="text-2xl">
-                                {item.image || "📦"}
-                              </span>
-                            )}
+                        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                          <div className="flex items-center gap-4">
+                            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100">
+                              {item.image &&
+                              (item.image.startsWith("http") ||
+                                item.image.startsWith("/")) ? (
+                                <img
+                                  src={item.image}
+                                  alt={item.name}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <span className="text-2xl">
+                                  {item.image || "📦"}
+                                </span>
+                              )}
+                            </div>
+
+                            <div>
+                              <p className="font-semibold text-gray-800">
+                                {item.name}
+                              </p>
+                              <p className="mt-1 text-sm text-gray-500">
+                                Quantity: {item.quantity}
+                              </p>
+                              {item.variant && (
+                                <p className="mt-1 text-sm text-gray-500">
+                                  Variant: {item.variant}
+                                </p>
+                              )}
+                            </div>
                           </div>
 
-                          <div>
-                            <p className="font-semibold text-gray-800">
-                              {item.name}
-                            </p>
-                            <p className="mt-1 text-sm text-gray-500">
-                              Quantity: {item.quantity}
-                            </p>
-                            {item.variant && (
-                              <p className="mt-1 text-sm text-gray-500">
-                                Variant: {item.variant}
-                              </p>
-                            )}
-                          </div>
+                          <p className="font-semibold text-gray-800">
+                            ₹{(item.price * item.quantity).toLocaleString("en-IN")}
+                          </p>
                         </div>
 
-                        <p className="font-semibold text-gray-800">
-                          ₹{(item.price * item.quantity).toLocaleString("en-IN")}
-                        </p>
+                        {order.status === "DELIVERED" && (
+                          <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 sm:max-w-md">
+                            {reviewedProducts.includes(item.product) ? (
+                              <p className="text-sm font-medium text-green-600">
+                                ✓ Review submitted successfully.
+                              </p>
+                            ) : (
+                              <>
+                                <h4 className="font-semibold text-gray-800">
+                                  Rate this product
+                                </h4>
+
+                                <div className="mt-3 flex flex-wrap items-center gap-3">
+                                  <label
+                                    htmlFor={`rating-${order._id}-${index}`}
+                                    className="text-sm text-gray-600"
+                                  >
+                                    Your Rating
+                                  </label>
+
+                                  <select
+                                    id={`rating-${order._id}-${index}`}
+                                    value={ratings[item.product] ?? 5}
+                                    onChange={(event) =>
+                                      setRatings((current) => ({
+                                        ...current,
+                                        [item.product]: Number(event.target.value),
+                                      }))
+                                    }
+                                    className="rounded-lg border border-gray-300 bg-white p-2 text-sm"
+                                  >
+                                    <option value={5}>5 - Excellent</option>
+                                    <option value={4}>4 - Very Good</option>
+                                    <option value={3}>3 - Good</option>
+                                    <option value={2}>2 - Fair</option>
+                                    <option value={1}>1 - Poor</option>
+                                  </select>
+                                </div>
+
+                                <textarea
+                                  value={comments[item.product] ?? ""}
+                                  onChange={(event) =>
+                                    setComments((current) => ({
+                                      ...current,
+                                      [item.product]: event.target.value,
+                                    }))
+                                  }
+                                  placeholder="Share your product experience..."
+                                  rows={3}
+                                  minLength={3}
+                                  className="mt-3 w-full rounded-lg border border-gray-300 bg-white p-3 text-sm outline-none focus:border-blue-600"
+                                />
+
+                                {reviewMessages[item.product] && (
+                                  <p className="mt-2 text-sm text-blue-600">
+                                    {reviewMessages[item.product]}
+                                  </p>
+                                )}
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleReviewSubmit(item.product)}
+                                  disabled={reviewLoading[item.product]}
+                                  className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                                >
+                                  {reviewLoading[item.product]
+                                    ? "Submitting..."
+                                    : "Submit Review"}
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
