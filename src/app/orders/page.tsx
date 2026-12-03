@@ -62,51 +62,34 @@ export default function OrdersPage() {
   const [reviewMessages, setReviewMessages] = useState<Record<string, string>>({});
   const [reviewLoading, setReviewLoading] = useState<Record<string, boolean>>({});
 
-  async function fetchMyReviews() {
-    const response = await fetch("/api/reviews/my", {
-      cache: "no-store",
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || "Failed to fetch reviews");
-    }
-
-    const reviewMap: Record<string, UserReview> = {};
-
-    for (const review of data.reviews || []) {
-      const productId =
-        typeof review.product === "string"
-          ? review.product
-          : String(review.product);
-
-      reviewMap[productId] = {
-        ...review,
-        product: productId,
-      };
-    }
-
-    setReviews(reviewMap);
-  }
-
   useEffect(() => {
     async function fetchData() {
       try {
-        const [ordersResponse] = await Promise.all([
+        const [ordersResponse, reviewsResponse] = await Promise.all([
           fetch("/api/orders/my-orders", { cache: "no-store" }),
-          fetchMyReviews(),
+          fetch("/api/reviews/my", { cache: "no-store" }),
         ]);
 
         const ordersData = await ordersResponse.json();
+        const reviewsData = await reviewsResponse.json();
 
         if (!ordersResponse.ok) {
-          throw new Error(
-            ordersData.message || "Failed to fetch orders"
-          );
+          throw new Error(ordersData.message || "Failed to fetch orders");
+        }
+
+        if (!reviewsResponse.ok) {
+          throw new Error(reviewsData.message || "Failed to fetch reviews");
         }
 
         setOrders(ordersData.orders || []);
+
+        const reviewMap: Record<string, UserReview> = {};
+
+        (reviewsData.reviews || []).forEach((review: UserReview) => {
+          reviewMap[String(review.product)] = review;
+        });
+
+        setReviews(reviewMap);
       } catch (err) {
         setError(
           err instanceof Error ? err.message : "Something went wrong"
@@ -118,6 +101,26 @@ export default function OrdersPage() {
 
     fetchData();
   }, []);
+
+  async function refreshReviews() {
+    const response = await fetch("/api/reviews/my", {
+      cache: "no-store",
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to refresh reviews");
+    }
+
+    const reviewMap: Record<string, UserReview> = {};
+
+    (data.reviews || []).forEach((review: UserReview) => {
+      reviewMap[String(review.product)] = review;
+    });
+
+    setReviews(reviewMap);
+  }
 
   async function handleReviewSubmit(productId: string) {
     const comment = comments[productId]?.trim() || "";
@@ -162,7 +165,7 @@ export default function OrdersPage() {
         return;
       }
 
-      await fetchMyReviews();
+      await refreshReviews();
 
       setReviewMessages((current) => ({
         ...current,
@@ -221,9 +224,7 @@ export default function OrdersPage() {
       <div className="max-w-5xl mx-auto">
         <div className="mb-8">
           <p className="text-sm font-medium text-blue-600">Your Account</p>
-          <h1 className="mt-2 text-3xl font-bold text-gray-800">
-            My Orders
-          </h1>
+          <h1 className="mt-2 text-3xl font-bold text-gray-800">My Orders</h1>
           <p className="mt-2 text-gray-500">
             Track and manage your recent purchases.
           </p>
@@ -309,7 +310,7 @@ export default function OrdersPage() {
 
                   <div className="space-y-4">
                     {order.items.map((item, index) => {
-                      const submittedReview = reviews[item.product];
+                      const review = reviews[String(item.product)];
 
                       return (
                         <div
@@ -356,32 +357,36 @@ export default function OrdersPage() {
 
                           {order.status === "DELIVERED" && (
                             <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 sm:max-w-md">
-                              {submittedReview ? (
+                              {review ? (
                                 <>
-                                  <div className="flex items-center justify-between gap-2">
-                                    <h4 className="font-semibold text-gray-800">
-                                      Your Submitted Review
-                                    </h4>
-                                    <span className="text-xs font-medium text-green-600">
-                                      ✓ Verified Purchase
-                                    </span>
-                                  </div>
+                                  <h4 className="font-semibold text-gray-800">
+                                    Your Submitted Review
+                                  </h4>
 
-                                  <p className="mt-3 text-lg text-yellow-500">
-                                    {"★".repeat(submittedReview.rating)}
-                                    {"☆".repeat(5 - submittedReview.rating)}
+                                  <p className="mt-2 text-lg text-yellow-500">
+                                    {"★".repeat(review.rating)}
+                                    <span className="text-gray-300">
+                                      {"★".repeat(5 - review.rating)}
+                                    </span>
+                                    <span className="ml-2 text-sm text-gray-600">
+                                      {review.rating}/5
+                                    </span>
                                   </p>
 
                                   <p className="mt-2 text-sm text-gray-700">
-                                    {submittedReview.comment}
+                                    {review.comment}
                                   </p>
 
                                   <p className="mt-2 text-xs text-gray-500">
                                     Submitted on{" "}
-                                    {new Date(
-                                      submittedReview.createdAt
-                                    ).toLocaleDateString("en-IN")}
+                                    {new Date(review.createdAt).toLocaleDateString("en-IN")}
                                   </p>
+
+                                  {review.isVerifiedPurchase && (
+                                    <p className="mt-2 text-xs font-medium text-green-600">
+                                      ✓ Verified Purchase
+                                    </p>
+                                  )}
                                 </>
                               ) : (
                                 <>
@@ -438,9 +443,7 @@ export default function OrdersPage() {
 
                                   <button
                                     type="button"
-                                    onClick={() =>
-                                      handleReviewSubmit(item.product)
-                                    }
+                                    onClick={() => handleReviewSubmit(item.product)}
                                     disabled={reviewLoading[item.product]}
                                     className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
                                   >
