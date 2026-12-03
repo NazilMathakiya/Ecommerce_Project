@@ -3,8 +3,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
+import { useSession } from "next-auth/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import useCartStore from "@/store/useCartStore";
@@ -15,7 +15,8 @@ import {
 } from "@/lib/validations";
 
 export default function CheckoutPage() {
-  const router = useRouter();
+  const { status } = useSession();
+
   const cartItems = useCartStore((state) => state.cartItems);
   const clearCart = useCartStore((state) => state.clearCart);
 
@@ -41,8 +42,6 @@ export default function CheckoutPage() {
     setError("");
 
     try {
-      // The order is built from the database cart, so make sure every
-      // pending cart change has been saved first.
       await flushCartSync();
 
       const response = await fetch("/api/orders", {
@@ -72,6 +71,14 @@ export default function CheckoutPage() {
     }
   }
 
+  if (status === "loading") {
+    return (
+      <main className="flex min-h-[50vh] items-center justify-center">
+        <p className="text-gray-600">Loading checkout...</p>
+      </main>
+    );
+  }
+
   if (orderNumber) {
     return (
       <main className="mx-auto max-w-2xl px-6 py-20 text-center">
@@ -87,12 +94,21 @@ export default function CheckoutPage() {
           Order Number: {orderNumber}
         </p>
 
-        <Link
-          href="/products"
-          className="rounded-lg bg-black px-6 py-3 text-white"
-        >
-          Continue Shopping
-        </Link>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link
+            href="/orders"
+            className="rounded-lg bg-black px-6 py-3 text-white"
+          >
+            View My Orders
+          </Link>
+
+          <Link
+            href="/products"
+            className="rounded-lg border px-6 py-3"
+          >
+            Continue Shopping
+          </Link>
+        </div>
       </main>
     );
   }
@@ -100,9 +116,34 @@ export default function CheckoutPage() {
   if (cartItems.length === 0) {
     return (
       <main className="mx-auto max-w-4xl px-6 py-20 text-center">
-        <h1 className="mb-4 text-3xl font-bold">Your cart is empty</h1>
+        <h1 className="mb-4 text-3xl font-bold">
+          Your cart is empty
+        </h1>
+
         <Link href="/products" className="text-blue-600 underline">
           Continue Shopping
+        </Link>
+      </main>
+    );
+  }
+
+  if (status === "unauthenticated") {
+    return (
+      <main className="mx-auto max-w-xl px-6 py-20 text-center">
+        <h1 className="mb-4 text-3xl font-bold">
+          Login Required
+        </h1>
+
+        <p className="mb-6 text-gray-600">
+          Please log in to continue with checkout. Your cart items
+          will be preserved.
+        </p>
+
+        <Link
+          href="/login?callbackUrl=%2Fcheckout"
+          className="inline-block rounded-lg bg-black px-8 py-3 text-white"
+        >
+          Login to Continue
         </Link>
       </main>
     );
