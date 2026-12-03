@@ -1,8 +1,9 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { useSession } from "next-auth/react";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -15,6 +16,7 @@ import {
 } from "@/lib/validations";
 
 export default function CheckoutPage() {
+  const router = useRouter();
   const { status } = useSession();
 
   const cartItems = useCartStore((state) => state.cartItems);
@@ -36,6 +38,12 @@ export default function CheckoutPage() {
   } = useForm<ShippingAddressInput>({
     resolver: zodResolver(shippingAddressSchema),
   });
+
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.replace("/login?callbackUrl=%2Fcheckout");
+    }
+  }, [status, router]);
 
   async function onSubmit(data: ShippingAddressInput) {
     setLoading(true);
@@ -71,7 +79,7 @@ export default function CheckoutPage() {
     }
   }
 
-  if (status === "loading") {
+  if (status === "loading" || status === "unauthenticated") {
     return (
       <main className="flex min-h-[50vh] items-center justify-center">
         <p className="text-gray-600">Loading checkout...</p>
@@ -94,21 +102,12 @@ export default function CheckoutPage() {
           Order Number: {orderNumber}
         </p>
 
-        <div className="flex flex-wrap justify-center gap-3">
-          <Link
-            href="/orders"
-            className="rounded-lg bg-black px-6 py-3 text-white"
-          >
-            View My Orders
-          </Link>
-
-          <Link
-            href="/products"
-            className="rounded-lg border px-6 py-3"
-          >
-            Continue Shopping
-          </Link>
-        </div>
+        <Link
+          href="/products"
+          className="rounded-lg bg-black px-6 py-3 text-white"
+        >
+          Continue Shopping
+        </Link>
       </main>
     );
   }
@@ -116,34 +115,10 @@ export default function CheckoutPage() {
   if (cartItems.length === 0) {
     return (
       <main className="mx-auto max-w-4xl px-6 py-20 text-center">
-        <h1 className="mb-4 text-3xl font-bold">
-          Your cart is empty
-        </h1>
+        <h1 className="mb-4 text-3xl font-bold">Your cart is empty</h1>
 
         <Link href="/products" className="text-blue-600 underline">
           Continue Shopping
-        </Link>
-      </main>
-    );
-  }
-
-  if (status === "unauthenticated") {
-    return (
-      <main className="mx-auto max-w-xl px-6 py-20 text-center">
-        <h1 className="mb-4 text-3xl font-bold">
-          Login Required
-        </h1>
-
-        <p className="mb-6 text-gray-600">
-          Please log in to continue with checkout. Your cart items
-          will be preserved.
-        </p>
-
-        <Link
-          href="/login?callbackUrl=%2Fcheckout"
-          className="inline-block rounded-lg bg-black px-8 py-3 text-white"
-        >
-          Login to Continue
         </Link>
       </main>
     );
