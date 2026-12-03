@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import useCartStore from "@/store/useCartStore";
+import { flushCartSync } from "@/lib/cartSync";
 import {
   shippingAddressSchema,
   type ShippingAddressInput,
@@ -40,6 +41,10 @@ export default function CheckoutPage() {
     setError("");
 
     try {
+      // The order is built from the database cart, so make sure every
+      // pending cart change has been saved first.
+      await flushCartSync();
+
       const response = await fetch("/api/orders", {
         method: "POST",
         headers: {

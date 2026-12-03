@@ -4,8 +4,12 @@
 import Link from "next/link";
 import { signOut, useSession } from "next-auth/react";
 import useCartStore from "@/store/useCartStore";
-
-const LOGGING_OUT_KEY = "shopease-cart-logging-out";
+import {
+  CART_DIRTY_KEY,
+  CART_OWNER_KEY,
+  flushCartSync,
+  suspendCartSync,
+} from "@/lib/cartSync";
 
 export default function Navbar() {
   const { data: session, status } = useSession();
@@ -21,13 +25,29 @@ export default function Navbar() {
   const isAdmin = session?.user?.role === "ADMIN";
 
   async function handleLogout() {
-    // Prevent CartSync from saving the empty cart.
-    localStorage.setItem(LOGGING_OUT_KEY, "true");
+    // Save any pending cart change (for example a just-removed product)
+    // to MongoDB before the session ends.
+    await flushCartSync();
 
-    // Clear the local cart immediately.
+    // Stop saving so the emptied client cart is never written to MongoDB.
+    const resumeCartSync = suspendCartSync();
+
+    const previousItems = useCartStore.getState().cartItems;
+    const previousOwner = localStorage.getItem(CART_OWNER_KEY);
+
+    // Clear the logged-in user's cart from the client only.
     useCartStore.setState({ cartItems: [] });
+    localStorage.removeItem(CART_OWNER_KEY);
+    localStorage.removeItem(CART_DIRTY_KEY);
 
-    await signOut({ callbackUrl: "/login" });
+    try {
+      await signOut({ callbackUrl: "/login" });
+    } catch {
+      // Logout failed: restore the cart and saving.
+      if (previousOwner) localStorage.setItem(CART_OWNER_KEY, previousOwner);
+      useCartStore.setState({ cartItems: previousItems });
+      resumeCartSync();
+    }
   }
 
   return (
