@@ -4,6 +4,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
+type RevenueData = {
+  sales: number;
+  refunds: number;
+  netRevenue: number;
+};
+
 type DashboardData = {
   stats: {
     totalOrders: number;
@@ -16,15 +22,13 @@ type DashboardData = {
     totalCustomers: number;
     lowStockCount: number;
   };
-  revenue: {
-    sales: number;
-    refunds: number;
-    netRevenue: number;
-  };
-  monthlyRevenue: {
-    sales: number;
-    refunds: number;
-    netRevenue: number;
+  revenue: RevenueData;
+  monthlyRevenue: RevenueData;
+  periodRevenue: {
+    today: RevenueData;
+    yesterday: RevenueData;
+    thisWeek: RevenueData;
+    lastWeek: RevenueData;
   };
   lowStockProducts: {
     _id: string;
@@ -118,6 +122,42 @@ function StatCard({
       <p className="text-sm font-medium text-slate-500">{title}</p>
       <p className="mt-3 text-2xl font-bold text-slate-900">{value}</p>
       <p className="mt-2 text-xs text-slate-400">{description}</p>
+    </div>
+  );
+}
+
+function RevenuePeriodCard({
+  title,
+  revenue,
+}: {
+  title: string;
+  revenue: RevenueData;
+}) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p className="text-sm font-medium text-slate-500">{title}</p>
+
+      <p className="mt-3 text-2xl font-bold text-slate-900">
+        {formatCurrency(revenue.netRevenue)}
+      </p>
+
+      <p className="mt-1 text-xs text-slate-400">Net Revenue</p>
+
+      <div className="mt-5 space-y-3 border-t border-slate-100 pt-4 text-sm">
+        <div className="flex justify-between gap-2">
+          <span className="text-slate-500">Sales</span>
+          <span className="font-semibold text-slate-800">
+            {formatCurrency(revenue.sales)}
+          </span>
+        </div>
+
+        <div className="flex justify-between gap-2">
+          <span className="text-slate-500">Refunds</span>
+          <span className="font-semibold text-red-600">
+            {formatCurrency(revenue.refunds)}
+          </span>
+        </div>
+      </div>
     </div>
   );
 }
@@ -320,6 +360,41 @@ export default function AdminDashboard() {
                   </div>
                 </div>
               </div>
+
+              {/* Revenue by period */}
+              <section className="mt-8">
+                <div className="mb-5">
+                  <h2 className="text-xl font-bold text-slate-900">
+                    Revenue by Period
+                  </h2>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Compare sales, refunds and net revenue across different
+                    time periods.
+                  </p>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  <RevenuePeriodCard
+                    title="Today"
+                    revenue={data.periodRevenue.today}
+                  />
+
+                  <RevenuePeriodCard
+                    title="Yesterday"
+                    revenue={data.periodRevenue.yesterday}
+                  />
+
+                  <RevenuePeriodCard
+                    title="This Week"
+                    revenue={data.periodRevenue.thisWeek}
+                  />
+
+                  <RevenuePeriodCard
+                    title="Last Week"
+                    revenue={data.periodRevenue.lastWeek}
+                  />
+                </div>
+              </section>
 
               {/* Recent orders */}
               <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

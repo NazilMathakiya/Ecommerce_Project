@@ -45,6 +45,9 @@ export default function ProductDetailsPage() {
   const [error, setError] = useState("");
   const [selectedVariant, setSelectedVariant] = useState("");
 
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [imageError, setImageError] = useState(false);
+
   const [currentUserId, setCurrentUserId] = useState("");
   const [editingReviewId, setEditingReviewId] = useState("");
   const [editRating, setEditRating] = useState(5);
@@ -53,6 +56,21 @@ export default function ProductDetailsPage() {
   const [reviewLoading, setReviewLoading] = useState(false);
 
   const addToCart = useCartStore((state) => state.addToCart);
+
+  const productImages = (product?.images || []).filter(
+    (image) => typeof image === "string" && image.trim().length > 0
+  );
+
+  const currentImage = productImages[selectedImageIndex];
+
+  useEffect(() => {
+    setSelectedImageIndex(0);
+    setImageError(false);
+  }, [params.id]);
+
+  useEffect(() => {
+    setImageError(false);
+  }, [selectedImageIndex]);
 
   async function refreshReviews() {
     const [reviewResponse, productResponse] = await Promise.all([
@@ -183,6 +201,18 @@ export default function ProductDetailsPage() {
     }
   }
 
+  function showPreviousImage() {
+    setSelectedImageIndex((current) =>
+      current === 0 ? productImages.length - 1 : current - 1
+    );
+  }
+
+  function showNextImage() {
+    setSelectedImageIndex((current) =>
+      current === productImages.length - 1 ? 0 : current + 1
+    );
+  }
+
   if (loading) {
     return <p className="p-8 text-center">Loading product...</p>;
   }
@@ -190,9 +220,7 @@ export default function ProductDetailsPage() {
   if (error || !product) {
     return (
       <main className="p-8 text-center">
-        <p className="text-red-600">
-          {error || "Product not found."}
-        </p>
+        <p className="text-red-600">{error || "Product not found."}</p>
 
         <Link
           href="/products"
@@ -205,7 +233,7 @@ export default function ProductDetailsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 px-8 py-12">
+    <main className="min-h-screen bg-gray-50 px-4 py-8 sm:px-8 sm:py-12">
       <Link
         href="/products"
         className="text-blue-600 hover:underline"
@@ -213,15 +241,80 @@ export default function ProductDetailsPage() {
         ← Back to Products
       </Link>
 
-      <div className="mx-auto mt-8 grid max-w-4xl grid-cols-1 gap-10 rounded-xl bg-white p-8 shadow-sm md:grid-cols-2">
-        <div className="flex min-h-80 items-center justify-center rounded-xl bg-gray-100 text-8xl">
-          {product.images?.[0] || "📦"}
+      <div className="mx-auto mt-8 grid max-w-5xl grid-cols-1 gap-10 rounded-xl bg-white p-5 shadow-sm sm:p-8 md:grid-cols-2">
+        {/* Product image gallery */}
+        <div>
+          <div className="relative flex h-80 items-center justify-center overflow-hidden rounded-xl bg-gray-100 sm:h-[420px]">
+            {currentImage && !imageError ? (
+              <img
+                key={currentImage}
+                src={currentImage}
+                alt={product.name}
+                className="h-full w-full object-contain"
+                onError={() => setImageError(true)}
+              />
+            ) : (
+              <div className="flex flex-col items-center gap-2 text-gray-400">
+                <span className="text-6xl">📦</span>
+                <span className="text-sm">Image unavailable</span>
+              </div>
+            )}
+
+            {productImages.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={showPreviousImage}
+                  aria-label="Previous image"
+                  className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-2xl shadow hover:bg-white"
+                >
+                  ‹
+                </button>
+
+                <button
+                  type="button"
+                  onClick={showNextImage}
+                  aria-label="Next image"
+                  className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-2xl shadow hover:bg-white"
+                >
+                  ›
+                </button>
+
+                <span className="absolute bottom-3 right-3 rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-white">
+                  {selectedImageIndex + 1} / {productImages.length}
+                </span>
+              </>
+            )}
+          </div>
+
+          {productImages.length > 1 && (
+            <div className="mt-4 flex gap-3 overflow-x-auto pb-2">
+              {productImages.map((image, index) => (
+                <button
+                  key={`${image}-${index}`}
+                  type="button"
+                  onClick={() => setSelectedImageIndex(index)}
+                  aria-label={`View image ${index + 1}`}
+                  className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 bg-gray-50 ${
+                    selectedImageIndex === index
+                      ? "border-blue-600"
+                      : "border-gray-200"
+                  }`}
+                >
+                  <img
+                    src={image}
+                    alt={`${product.name} thumbnail ${index + 1}`}
+                    className="h-full w-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
+        {/* Product information */}
         <div>
-          <p className="text-sm text-gray-500">
-            {product.category}
-          </p>
+          <p className="text-sm text-gray-500">{product.category}</p>
 
           <h1 className="mt-2 text-3xl font-bold text-gray-800">
             {product.name}
@@ -274,8 +367,7 @@ export default function ProductDetailsPage() {
                   const current = selectedVariant
                     .split(" | ")
                     .filter(
-                      (item) =>
-                        !item.startsWith(`${variant.name}:`)
+                      (item) => !item.startsWith(`${variant.name}:`)
                     );
 
                   if (event.target.value) {
@@ -305,7 +397,7 @@ export default function ProductDetailsPage() {
                 productId: product._id,
                 name: product.name,
                 price: product.price,
-                image: product.images?.[0] || "📦",
+                image: productImages[0] || "📦",
                 variant: selectedVariant,
                 quantity: 1,
               })
@@ -318,7 +410,8 @@ export default function ProductDetailsPage() {
         </div>
       </div>
 
-      <section className="mx-auto mt-12 max-w-4xl rounded-xl bg-white p-8 shadow-sm">
+      {/* Customer reviews */}
+      <section className="mx-auto mt-12 max-w-5xl rounded-xl bg-white p-5 shadow-sm sm:p-8">
         <h2 className="text-2xl font-bold text-gray-800">
           Customer Reviews
         </h2>
@@ -328,9 +421,7 @@ export default function ProductDetailsPage() {
         </p>
 
         {reviewMessage && (
-          <p className="mt-4 text-sm text-blue-600">
-            {reviewMessage}
-          </p>
+          <p className="mt-4 text-sm text-blue-600">{reviewMessage}</p>
         )}
 
         <div className="mt-6 space-y-5">

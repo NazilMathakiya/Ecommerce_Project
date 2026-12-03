@@ -2,8 +2,7 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 
-import connectToDatabase from "@/lib/mongodb";
-import Product from "@/models/Product";
+import { getActiveProductById } from "@/lib/services/product.service";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -23,12 +22,7 @@ export async function GET(
       );
     }
 
-    await connectToDatabase();
-
-    const product = await Product.findOne({
-      _id: id,
-      isActive: true,
-    }).lean();
+    const product = await getActiveProductById(id);
 
     if (!product) {
       return NextResponse.json(

@@ -1,17 +1,10 @@
 
 import { NextResponse } from "next/server";
 
-import connectToDatabase from "@/lib/mongodb";
-import Product from "@/models/Product";
-
-function escapeRegex(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
+import { getProducts } from "@/lib/services/product.service";
 
 export async function GET(request: Request) {
   try {
-    await connectToDatabase();
-
     const { searchParams } = new URL(request.url);
 
     const search = searchParams.get("search") || "";
@@ -58,79 +51,19 @@ export async function GET(request: Request) {
       );
     }
 
-    const filter: Record<string, unknown> = {
-      isActive: true,
-    };
-
-    if (search.trim()) {
-      filter.name = {
-        $regex: escapeRegex(search.trim()),
-        $options: "i",
-      };
-    }
-
-    if (category.trim()) {
-      filter.category = {
-        $regex: `^${escapeRegex(category.trim())}$`,
-        $options: "i",
-      };
-    }
-
-    if (subCategory.trim()) {
-      filter.subCategory = {
-        $regex: `^${escapeRegex(subCategory.trim())}$`,
-        $options: "i",
-      };
-    }
-
-    if (brand.trim()) {
-      filter.brand = {
-        $regex: escapeRegex(brand.trim()),
-        $options: "i",
-      };
-    }
-
-    if (minPrice !== null || maxPrice !== null) {
-      const priceFilter: Record<string, number> = {};
-
-      if (minPrice !== null) {
-        priceFilter.$gte = minPrice;
-      }
-
-      if (maxPrice !== null) {
-        priceFilter.$lte = maxPrice;
-      }
-
-      filter.price = priceFilter;
-    }
-
-    let sortOptions: Record<string, 1 | -1> = {
-      createdAt: -1,
-    };
-
-    if (sortBy === "price-low") {
-      sortOptions = { price: 1 };
-    } else if (sortBy === "price-high") {
-      sortOptions = { price: -1 };
-    }
-
-    const totalProducts = await Product.countDocuments(filter);
-
-    const products = await Product.find(filter)
-      .sort(sortOptions)
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .lean();
-
-    return NextResponse.json({
-      products,
-      pagination: {
-        currentPage: page,
-        totalPages: Math.ceil(totalProducts / limit),
-        totalProducts,
-        limit,
-      },
+    const result = await getProducts({
+      search,
+      category,
+      subCategory,
+      brand,
+      minPrice,
+      maxPrice,
+      sortBy,
+      page,
+      limit,
     });
+
+    return NextResponse.json(result);
   } catch (error) {
     console.error("Products API error:", error);
 

@@ -6,9 +6,12 @@ import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
 
 import authOptions from "@/lib/authOptions";
-import connectToDatabase from "@/lib/mongodb";
-import Product from "@/models/Product";
 import { productSchema } from "@/lib/validations";
+import {
+  createProduct,
+  updateProduct,
+  setProductActiveStatus,
+} from "@/lib/services/product.service";
 
 type ActionResult = {
   success: boolean;
@@ -49,9 +52,7 @@ export async function createProductAction(
       };
     }
 
-    await connectToDatabase();
-
-    await Product.create(validation.data);
+    await createProduct(validation.data);
 
     refreshProductPages();
 
@@ -95,13 +96,7 @@ export async function updateProductAction(
       };
     }
 
-    await connectToDatabase();
-
-    const product = await Product.findByIdAndUpdate(
-      id,
-      validation.data,
-      { new: true, runValidators: true }
-    );
+    const product = await updateProduct(id, validation.data);
 
     if (!product) {
       return { success: false, message: "Product not found." };
@@ -135,13 +130,7 @@ export async function deactivateProductAction(
       return { success: false, message: "Invalid product ID." };
     }
 
-    await connectToDatabase();
-
-    const product = await Product.findByIdAndUpdate(
-      id,
-      { isActive: false },
-      { new: true }
-    );
+    const product = await setProductActiveStatus(id, false);
 
     if (!product) {
       return { success: false, message: "Product not found." };
@@ -175,13 +164,7 @@ export async function activateProductAction(
       return { success: false, message: "Invalid product ID." };
     }
 
-    await connectToDatabase();
-
-    const product = await Product.findByIdAndUpdate(
-      id,
-      { isActive: true },
-      { new: true }
-    );
+    const product = await setProductActiveStatus(id, true);
 
     if (!product) {
       return { success: false, message: "Product not found." };
