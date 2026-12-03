@@ -388,7 +388,14 @@ export default function OrdersPage() {
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-4">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Link
+                        href={`/orders/${order._id}`}
+                        className="rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-600 transition hover:bg-blue-50"
+                      >
+                        View Details
+                      </Link>
+
                       <span
                         className={`rounded-full px-3 py-1.5 text-xs font-semibold ${getStatusStyle(
                           order.status
@@ -396,6 +403,7 @@ export default function OrdersPage() {
                       >
                         {getStatusLabel(order.status)}
                       </span>
+
                       <div>
                         <p className="text-xs text-gray-500">Order Total</p>
                         <p className="text-xl font-bold text-blue-600">
