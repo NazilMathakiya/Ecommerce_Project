@@ -162,3 +162,43 @@ export async function deactivateProductAction(
     };
   }
 }
+
+export async function activateProductAction(
+  id: string
+): Promise<ActionResult> {
+  try {
+    if (!(await checkAdmin())) {
+      return { success: false, message: "Admin access required." };
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return { success: false, message: "Invalid product ID." };
+    }
+
+    await connectToDatabase();
+
+    const product = await Product.findByIdAndUpdate(
+      id,
+      { isActive: true },
+      { new: true }
+    );
+
+    if (!product) {
+      return { success: false, message: "Product not found." };
+    }
+
+    refreshProductPages();
+
+    return {
+      success: true,
+      message: "Product activated successfully.",
+    };
+  } catch (error) {
+    console.error("Activate product action error:", error);
+
+    return {
+      success: false,
+      message: "Unable to activate product. Please try again.",
+    };
+  }
+}

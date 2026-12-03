@@ -15,6 +15,7 @@ import {
   createProductAction,
   updateProductAction,
   deactivateProductAction,
+  activateProductAction,
 } from "@/actions/product.actions";
 
 type Product = {
@@ -28,6 +29,8 @@ type Product = {
   brand: string;
   images: string[];
   variants: { name: string; options: string[] }[];
+  rating?: number;
+  numReviews?: number;
   isActive: boolean;
 };
 
@@ -245,6 +248,30 @@ export default function AdminProductsPage() {
 
       if (editingProduct?._id === product._id) {
         resetForm();
+      }
+
+      setMessage(result.message);
+      await fetchProducts();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+    }
+  }
+
+  async function handleActivate(product: Product) {
+    const confirmed = window.confirm(
+      `Are you sure you want to activate "${product.name}"?`
+    );
+
+    if (!confirmed) return;
+
+    setError("");
+    setMessage("");
+
+    try {
+      const result = await activateProductAction(product._id);
+
+      if (!result.success) {
+        throw new Error(result.message);
       }
 
       setMessage(result.message);
@@ -594,111 +621,144 @@ export default function AdminProductsPage() {
           ) : (
             <>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[850px] text-left">
+                <table className="w-full min-w-[1000px] text-left">
                   <thead className="bg-slate-50">
                     <tr className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                       <th className="px-6 py-4">Product</th>
                       <th className="px-6 py-4">Category</th>
                       <th className="px-6 py-4">Price</th>
                       <th className="px-6 py-4">Stock</th>
+                      <th className="px-6 py-4">Rating</th>
                       <th className="px-6 py-4">Status</th>
                       <th className="px-6 py-4 text-right">Actions</th>
                     </tr>
                   </thead>
 
                   <tbody className="divide-y divide-slate-100">
-                    {paginatedProducts.map((product) => (
-                      <tr
-                        key={product._id}
-                        className="transition hover:bg-slate-50/70"
-                      >
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-3">
-                            <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
-                              {product.images?.[0] ? (
-                                <img
-                                  src={product.images[0]}
-                                  alt={product.name}
-                                  className="h-full w-full object-cover"
-                                />
-                              ) : (
-                                <div className="flex h-full items-center justify-center text-lg text-slate-400">
-                                  ▦
-                                </div>
-                              )}
-                            </div>
+                    {paginatedProducts.map((product) => {
+                      const rating = product.rating ?? 0;
+                      const numReviews = product.numReviews ?? 0;
 
-                            <div className="min-w-0">
-                              <p className="max-w-[220px] truncate text-sm font-semibold">
-                                {product.name}
-                              </p>
+                      return (
+                        <tr
+                          key={product._id}
+                          className="transition hover:bg-slate-50/70"
+                        >
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-3">
+                              <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                                {product.images?.[0] ? (
+                                  <img
+                                    src={product.images[0]}
+                                    alt={product.name}
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  <div className="flex h-full items-center justify-center text-lg text-slate-400">
+                                    ▦
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="min-w-0">
+                                <p className="max-w-[220px] truncate text-sm font-semibold">
+                                  {product.name}
+                                </p>
+                                <p className="mt-1 text-xs text-slate-400">
+                                  {product.brand}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="px-6 py-4 text-sm text-slate-700">
+                            {product.category}
+                            {product.subCategory && (
                               <p className="mt-1 text-xs text-slate-400">
-                                {product.brand}
+                                {product.subCategory}
                               </p>
-                            </div>
-                          </div>
-                        </td>
+                            )}
+                          </td>
 
-                        <td className="px-6 py-4 text-sm text-slate-700">
-                          {product.category}
-                          {product.subCategory && (
-                            <p className="mt-1 text-xs text-slate-400">
-                              {product.subCategory}
-                            </p>
-                          )}
-                        </td>
+                          <td className="px-6 py-4 text-sm font-semibold">
+                            ₹{product.price.toLocaleString("en-IN")}
+                          </td>
 
-                        <td className="px-6 py-4 text-sm font-semibold">
-                          ₹{product.price.toLocaleString("en-IN")}
-                        </td>
-
-                        <td className="px-6 py-4">
-                          <span
-                            className={`text-sm font-medium ${
-                              product.stock <= 5
-                                ? "text-amber-600"
-                                : "text-slate-700"
-                            }`}
-                          >
-                            {product.stock} units
-                          </span>
-                        </td>
-
-                        <td className="px-6 py-4">
-                          <span
-                            className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                              product.isActive
-                                ? "bg-emerald-50 text-emerald-700"
-                                : "bg-slate-100 text-slate-500"
-                            }`}
-                          >
-                            {product.isActive ? "Active" : "Inactive"}
-                          </span>
-                        </td>
-
-                        <td className="px-6 py-4">
-                          <div className="flex items-center justify-end gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleEdit(product)}
-                              className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                          <td className="px-6 py-4">
+                            <span
+                              className={`text-sm font-medium ${
+                                product.stock <= 5
+                                  ? "text-amber-600"
+                                  : "text-slate-700"
+                              }`}
                             >
-                              Edit
-                            </button>
+                              {product.stock} units
+                            </span>
+                          </td>
 
-                            {product.isActive && (
+                          <td className="px-6 py-4">
+                            {numReviews > 0 ? (
+                              <div>
+                                <p className="whitespace-nowrap text-sm font-semibold text-slate-800">
+                                  <span className="text-amber-500">★</span>{" "}
+                                  {rating.toFixed(1)} / 5
+                                </p>
+                                <p className="mt-1 whitespace-nowrap text-xs text-slate-400">
+                                  {numReviews}{" "}
+                                  {numReviews === 1 ? "review" : "reviews"}
+                                </p>
+                              </div>
+                            ) : (
+                              <span className="text-xs text-slate-400">
+                                No reviews
+                              </span>
+                            )}
+                          </td>
+
+                          <td className="px-6 py-4">
+                            <span
+                              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                                product.isActive
+                                  ? "bg-emerald-50 text-emerald-700"
+                                  : "bg-slate-100 text-slate-500"
+                              }`}
+                            >
+                              {product.isActive ? "Active" : "Inactive"}
+                            </span>
+                          </td>
+
+                          <td className="px-6 py-4">
+                            <div className="flex items-center justify-end gap-2">
                               <button
                                 type="button"
-                                onClick={() => handleDeactivate(product)}
-                                className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50"
+                                onClick={() => handleEdit(product)}
+                                className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
                               >
-                                Deactivate
+                                Edit
                               </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
+
+                              {product.isActive ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeactivate(product)}
+                                  className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50"
+                                >
+                                  Deactivate
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleActivate(product)}
+                                  className="rounded-lg border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
+                                >
+                                  Activate
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
