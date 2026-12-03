@@ -13,6 +13,22 @@ import {
   type LoginInput,
 } from "@/lib/validations";
 
+function getCallbackUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const callbackUrl = params.get("callbackUrl");
+
+  // Only allow safe internal paths.
+  if (
+    callbackUrl &&
+    callbackUrl.startsWith("/") &&
+    !callbackUrl.startsWith("//")
+  ) {
+    return callbackUrl;
+  }
+
+  return "/auth-redirect";
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [serverError, setServerError] = useState("");
@@ -42,7 +58,7 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/auth-redirect");
+      router.push(getCallbackUrl());
       router.refresh();
     } catch {
       setServerError("Something went wrong. Please try again.");
@@ -53,7 +69,7 @@ export default function LoginPage() {
 
   const handleGoogleLogin = async () => {
     await signIn("google", {
-      callbackUrl: "/auth-redirect",
+      callbackUrl: getCallbackUrl(),
     });
   };
 
