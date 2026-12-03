@@ -30,6 +30,7 @@ type Review = {
   isVerifiedPurchase: boolean;
   createdAt: string;
   user: {
+    _id: string;
     name: string;
     image?: string;
   } | null;
@@ -44,35 +45,63 @@ export default function ProductDetailsPage() {
   const [error, setError] = useState("");
   const [selectedVariant, setSelectedVariant] = useState("");
 
+  const [currentUserId, setCurrentUserId] = useState("");
+  const [editingReviewId, setEditingReviewId] = useState("");
+  const [editRating, setEditRating] = useState(5);
+  const [editComment, setEditComment] = useState("");
+  const [reviewMessage, setReviewMessage] = useState("");
+  const [reviewLoading, setReviewLoading] = useState(false);
+
   const addToCart = useCartStore((state) => state.addToCart);
+
+  async function refreshReviews() {
+    const [reviewResponse, productResponse] = await Promise.all([
+      fetch(`/api/products/${params.id}/reviews`, {
+        cache: "no-store",
+      }),
+      fetch(`/api/products/${params.id}`, {
+        cache: "no-store",
+      }),
+    ]);
+
+    if (!reviewResponse.ok || !productResponse.ok) {
+      throw new Error("Failed to refresh product reviews");
+    }
+
+    const reviewData = await reviewResponse.json();
+    const productData = await productResponse.json();
+
+    setReviews(reviewData.reviews || []);
+    setProduct(productData.product);
+  }
 
   useEffect(() => {
     async function fetchProduct() {
       try {
-        const response = await fetch(`/api/products/${params.id}`, {
-          cache: "no-store",
-        });
+        const [productResponse, reviewResponse, sessionResponse] =
+          await Promise.all([
+            fetch(`/api/products/${params.id}`, {
+              cache: "no-store",
+            }),
+            fetch(`/api/products/${params.id}/reviews`, {
+              cache: "no-store",
+            }),
+            fetch("/api/auth/session", {
+              cache: "no-store",
+            }),
+          ]);
 
-        if (!response.ok) {
-          throw new Error("Product not found");
+        if (!productResponse.ok || !reviewResponse.ok) {
+          throw new Error("Failed to load product");
         }
 
-        const data = await response.json();
-        setProduct(data.product);
-
-        const reviewResponse = await fetch(
-          `/api/products/${params.id}/reviews`,
-          {
-            cache: "no-store",
-          }
-        );
-
-        if (!reviewResponse.ok) {
-          throw new Error("Failed to fetch reviews");
-        }
-
+        const productData = await productResponse.json();
         const reviewData = await reviewResponse.json();
+        const sessionData = await sessionResponse.json();
+
+        setProduct(productData.product);
         setReviews(reviewData.reviews || []);
+        setCurrentUserId(sessionData?.user?.id || "");
       } catch {
         setError("Unable to load product details.");
       } finally {
@@ -82,6 +111,77 @@ export default function ProductDetailsPage() {
 
     fetchProduct();
   }, [params.id]);
+
+  async function handleUpdateReview(reviewId: string) {
+    if (editComment.trim().length < 3) {
+      setReviewMessage("Review must contain at least 3 characters.");
+      return;
+    }
+
+    try {
+      setReviewLoading(true);
+      setReviewMessage("");
+
+      const response = await fetch(`/api/reviews/${reviewId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          rating: editRating,
+          comment: editComment,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to update review");
+      }
+
+      await refreshReviews();
+      setEditingReviewId("");
+      setReviewMessage("Review updated successfully.");
+    } catch (err) {
+      setReviewMessage(
+        err instanceof Error ? err.message : "Something went wrong"
+      );
+    } finally {
+      setReviewLoading(false);
+    }
+  }
+
+  async function handleDeleteReview(reviewId: string) {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this review?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setReviewLoading(true);
+      setReviewMessage("");
+
+      const response = await fetch(`/api/reviews/${reviewId}`, {
+        method: "DELETE",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to delete review");
+      }
+
+      await refreshReviews();
+      setReviewMessage("Review deleted successfully.");
+    } catch (err) {
+      setReviewMessage(
+        err instanceof Error ? err.message : "Something went wrong"
+      );
+    } finally {
+      setReviewLoading(false);
+    }
+  }
 
   if (loading) {
     return <p className="p-8 text-center">Loading product...</p>;
@@ -134,9 +234,7 @@ export default function ProductDetailsPage() {
           <div className="mt-3 flex items-center gap-2">
             <span className="text-yellow-500">
               {"★".repeat(Math.round(product.rating || 0))}
-              {"☆".repeat(
-                5 - Math.round(product.rating || 0)
-              )}
+              {"☆".repeat(5 - Math.round(product.rating || 0))}
             </span>
 
             <span className="text-sm text-gray-600">
@@ -190,9 +288,7 @@ export default function ProductDetailsPage() {
                 }}
                 className="w-full rounded-lg border p-2"
               >
-                <option value="">
-                  Choose {variant.name}
-                </option>
+                <option value="">Choose {variant.name}</option>
 
                 {variant.options.map((option) => (
                   <option key={option} value={option}>
@@ -231,11 +327,15 @@ export default function ProductDetailsPage() {
           Average Rating: {(product.rating || 0).toFixed(1)} / 5
         </p>
 
+        {reviewMessage && (
+          <p className="mt-4 text-sm text-blue-600">
+            {reviewMessage}
+          </p>
+        )}
+
         <div className="mt-6 space-y-5">
           {reviews.length === 0 ? (
-            <p className="text-gray-500">
-              No reviews yet.
-            </p>
+            <p className="text-gray-500">No reviews yet.</p>
           ) : (
             reviews.map((review) => (
               <div
@@ -248,25 +348,104 @@ export default function ProductDetailsPage() {
                   </p>
 
                   <span className="text-sm text-gray-500">
-                    {new Date(
-                      review.createdAt
-                    ).toLocaleDateString()}
+                    {new Date(review.createdAt).toLocaleDateString()}
                   </span>
                 </div>
 
-                <p className="mt-2 text-yellow-500">
-                  {"★".repeat(review.rating)}
-                  {"☆".repeat(5 - review.rating)}
-                </p>
+                {editingReviewId === review._id ? (
+                  <div className="mt-4 space-y-3">
+                    <label className="block text-sm font-medium text-gray-700">
+                      Rating
+                    </label>
 
-                <p className="mt-2 text-gray-600">
-                  {review.comment}
-                </p>
+                    <select
+                      value={editRating}
+                      onChange={(event) =>
+                        setEditRating(Number(event.target.value))
+                      }
+                      className="w-full rounded-lg border p-2"
+                    >
+                      {[5, 4, 3, 2, 1].map((rating) => (
+                        <option key={rating} value={rating}>
+                          {rating} Star{rating > 1 ? "s" : ""}
+                        </option>
+                      ))}
+                    </select>
 
-                {review.isVerifiedPurchase && (
-                  <p className="mt-2 text-sm font-medium text-green-600">
-                    ✓ Verified Purchase
-                  </p>
+                    <label className="block text-sm font-medium text-gray-700">
+                      Review
+                    </label>
+
+                    <textarea
+                      value={editComment}
+                      onChange={(event) =>
+                        setEditComment(event.target.value)
+                      }
+                      maxLength={1000}
+                      rows={4}
+                      className="w-full rounded-lg border p-3"
+                    />
+
+                    <div className="flex flex-wrap gap-3">
+                      <button
+                        onClick={() => handleUpdateReview(review._id)}
+                        disabled={reviewLoading}
+                        className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                      >
+                        {reviewLoading ? "Saving..." : "Save Changes"}
+                      </button>
+
+                      <button
+                        onClick={() => setEditingReviewId("")}
+                        disabled={reviewLoading}
+                        className="rounded-lg border px-4 py-2 text-sm font-semibold text-gray-700"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <p className="mt-2 text-yellow-500">
+                      {"★".repeat(review.rating)}
+                      {"☆".repeat(5 - review.rating)}
+                    </p>
+
+                    <p className="mt-2 text-gray-600">
+                      {review.comment}
+                    </p>
+
+                    {review.isVerifiedPurchase && (
+                      <p className="mt-2 text-sm font-medium text-green-600">
+                        ✓ Verified Purchase
+                      </p>
+                    )}
+
+                    {currentUserId &&
+                      review.user?._id === currentUserId && (
+                        <div className="mt-4 flex gap-3">
+                          <button
+                            onClick={() => {
+                              setEditingReviewId(review._id);
+                              setEditRating(review.rating);
+                              setEditComment(review.comment);
+                              setReviewMessage("");
+                            }}
+                            className="rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-600 hover:bg-blue-50"
+                          >
+                            Edit
+                          </button>
+
+                          <button
+                            onClick={() => handleDeleteReview(review._id)}
+                            disabled={reviewLoading}
+                            className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      )}
+                  </>
                 )}
               </div>
             ))
