@@ -107,6 +107,10 @@ export default function CartPage() {
             </div>
 
             <div className="mt-8 rounded-xl bg-white p-6 shadow-sm">
+              <h2 className="mb-5 text-xl font-bold">
+                Order Summary
+              </h2>
+
               <div className="flex justify-between text-xl font-bold">
                 <span>Total:</span>
                 <span className="text-blue-600">
@@ -119,6 +123,13 @@ export default function CartPage() {
                 className="mt-5 inline-block text-blue-600 hover:underline"
               >
                 Continue Shopping
+              </Link>
+
+              <Link
+                href="/checkout"
+                className="mt-6 block w-full rounded-lg bg-blue-600 px-6 py-3 text-center font-semibold text-white hover:bg-blue-700"
+              >
+                Proceed to Checkout
               </Link>
             </div>
           </>
