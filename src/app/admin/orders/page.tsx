@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 
 type Order = {
   _id: string;
@@ -435,6 +436,13 @@ export default function AdminOrdersPage() {
 
                           <td className="px-6 py-5">
                             <div className="flex flex-wrap justify-end gap-2">
+                              <Link
+                                href={`/admin/orders/${order._id}`}
+                                className="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50"
+                              >
+                                View Details
+                              </Link>
+
                               {availableStatuses.map((status) => (
                                 <button
                                   key={status}
@@ -456,6 +464,7 @@ export default function AdminOrdersPage() {
                                     : getStatusLabel(status)}
                                 </button>
                               ))}
+
                               {availableStatuses.length === 0 && (
                                 <span className="text-xs text-slate-400">
                                   No actions
@@ -480,7 +489,9 @@ export default function AdminOrdersPage() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setPage((current) => Math.max(1, current - 1))}
+                    onClick={() =>
+                      setPage((current) => Math.max(1, current - 1))
+                    }
                     disabled={page === 1}
                     className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 disabled:opacity-40"
                   >
