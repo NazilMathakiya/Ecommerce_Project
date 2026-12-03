@@ -30,18 +30,35 @@ const shippingAddressSchema = new Schema(
   { _id: false }
 );
 
+const orderStatuses = [
+  "PENDING",
+  "PLACED", // Legacy orders
+  "CONFIRMED",
+  "SHIPPED",
+  "DELIVERED",
+  "CANCELLED",
+  "REJECTED",
+  "RETURN_REQUESTED",
+  "RETURNED",
+  "RETURN_REJECTED",
+];
+
 const statusHistorySchema = new Schema(
   {
     status: {
       type: String,
-      enum: [
-        "PLACED",
-        "CONFIRMED",
-        "SHIPPED",
-        "DELIVERED",
-        "CANCELLED",
-      ],
+      enum: orderStatuses,
       required: true,
+    },
+    changedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    role: {
+      type: String,
+      enum: ["USER", "ADMIN"],
+      default: null,
     },
     note: { type: String, default: "" },
     changedAt: { type: Date, default: Date.now },
@@ -60,6 +77,7 @@ const orderSchema = new Schema(
       type: Schema.Types.ObjectId,
       ref: "User",
       required: true,
+      index: true,
     },
     items: {
       type: [orderItemSchema],
@@ -80,15 +98,10 @@ const orderSchema = new Schema(
     },
     status: {
       type: String,
-      enum: [
-        "PLACED",
-        "CONFIRMED",
-        "SHIPPED",
-        "DELIVERED",
-        "CANCELLED",
-      ],
-      default: "PLACED",
+      enum: orderStatuses,
+      default: "PENDING",
       required: true,
+      index: true,
     },
     statusHistory: {
       type: [statusHistorySchema],

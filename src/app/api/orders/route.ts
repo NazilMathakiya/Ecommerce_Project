@@ -1,6 +1,7 @@
 
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
+import mongoose from "mongoose";
 
 import authOptions from "@/lib/authOptions";
 import connectToDatabase from "@/lib/mongodb";
@@ -9,7 +10,6 @@ import { shippingAddressSchema } from "@/lib/validations";
 import Cart from "@/models/Cart";
 import Order from "@/models/Order";
 import Product from "@/models/Product";
-import RevenueEntry from "@/models/RevenueEntry";
 
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
@@ -51,14 +51,16 @@ export async function POST(request: Request) {
       );
     }
 
-const orderItems: {
-  product: string;
-  name: string;
-  image: string;
-  price: number;
-  variant: string;
-  quantity: number;
-}[] = [];    let subtotal = 0;
+    const orderItems: {
+      product: string;
+      name: string;
+      image: string;
+      price: number;
+      variant: string;
+      quantity: number;
+    }[] = [];
+
+    let subtotal = 0;
 
     for (const cartItem of databaseCart.items) {
       const product = await Product.findOne({
@@ -83,11 +85,10 @@ const orderItems: {
       }
 
       const itemTotal = product.price * cartItem.quantity;
-
       subtotal += itemTotal;
 
       orderItems.push({
-        product: product._id,
+        product: product._id.toString(),
         name: product.name,
         image: product.images?.[0] || "",
         price: product.price,
@@ -103,13 +104,11 @@ const orderItems: {
       Math.random() * 1000
     )}`;
 
-    const mongoSession = await import("mongoose").then((module) =>
-      module.default.startSession()
-    );
+    const mongoSession = await mongoose.startSession();
 
     try {
       await mongoSession.withTransaction(async () => {
-        // Check and reduce stock safely.
+        // Reduce stock safely.
         for (const item of orderItems) {
           const stockUpdate = await Product.updateOne(
             {
@@ -130,7 +129,8 @@ const orderItems: {
           }
         }
 
-        const [newOrder] = await Order.create(
+        // Create order with PENDING status.
+        await Order.create(
           [
             {
               orderNumber,
@@ -141,10 +141,12 @@ const orderItems: {
               shippingFee,
               total,
               paymentMethod: "COD",
-              status: "PLACED",
+              status: "PENDING",
               statusHistory: [
                 {
-                  status: "PLACED",
+                  status: "PENDING",
+                  changedBy: session.user.id,
+                  role: session.user.role,
                   note: "Order placed successfully",
                   changedAt: new Date(),
                 },
@@ -154,17 +156,7 @@ const orderItems: {
           { session: mongoSession }
         );
 
-        await RevenueEntry.create(
-          [
-            {
-              order: newOrder._id,
-              type: "SALE",
-              amount: total,
-            },
-          ],
-          { session: mongoSession }
-        );
-
+        // Clear database cart after successful order creation.
         await Cart.deleteOne(
           { user: session.user.id },
           { session: mongoSession }
