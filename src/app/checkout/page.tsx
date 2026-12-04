@@ -10,6 +10,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import useCartStore from "@/store/useCartStore";
 import { flushCartSync } from "@/lib/cartSync";
+import { placeOrderAction } from "@/actions/order.actions";
 import {
   shippingAddressSchema,
   type ShippingAddressInput,
@@ -24,7 +25,6 @@ export default function CheckoutPage() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [orderNumber, setOrderNumber] = useState("");
 
   const subtotal = cartItems.reduce(
     (total, item) => total + item.price * item.quantity,
@@ -52,24 +52,16 @@ export default function CheckoutPage() {
     try {
       await flushCartSync();
 
-      const response = await fetch("/api/orders", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          shippingAddress: data,
-        }),
-      });
+      const result = await placeOrderAction(data);
 
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.message || "Failed to place order");
+      if (!result.success) {
+        setError(result.message);
+        return;
       }
 
       clearCart();
-      setOrderNumber(result.orderNumber);
+
+      router.push(`/orders/${result.orderId}/success`);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Something went wrong"
@@ -86,42 +78,6 @@ export default function CheckoutPage() {
     return (
       <main className="flex min-h-[50vh] items-center justify-center bg-gray-50">
         <p className="text-gray-600">Loading checkout...</p>
-      </main>
-    );
-  }
-
-  if (orderNumber) {
-    return (
-      <main className="min-h-screen bg-gray-50 px-6 py-20">
-        <div className="mx-auto max-w-2xl rounded-xl bg-white p-10 text-center shadow-sm">
-          <h1 className="mb-4 text-3xl font-bold text-green-700">
-            Order Placed Successfully!
-          </h1>
-
-          <p className="mb-2 text-gray-600">
-            Thank you for shopping with ShopEase.
-          </p>
-
-          <p className="mb-6 font-semibold text-gray-800">
-            Order Number: {orderNumber}
-          </p>
-
-          <div className="flex flex-wrap justify-center gap-3">
-            <Link
-              href="/orders"
-              className="rounded-lg bg-blue-600 px-6 py-3 text-white hover:bg-blue-700"
-            >
-              View My Orders
-            </Link>
-
-            <Link
-              href="/products"
-              className="rounded-lg border border-gray-300 px-6 py-3 text-gray-700 hover:bg-gray-50"
-            >
-              Continue Shopping
-            </Link>
-          </div>
-        </div>
       </main>
     );
   }

@@ -1,108 +1,54 @@
 
 import dotenv from "dotenv";
 import mongoose from "mongoose";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 
 import Product from "../src/models/Product";
 
 dotenv.config({ path: ".env.local" });
 
-const sampleProducts = [
-  {
-    name: "Wireless Headphones",
-    description:
-      "Enjoy high-quality sound with comfortable wireless headphones. Perfect for music, calls, and everyday use.",
-    price: 1499,
-    stock: 15,
-    category: "Electronics",
-    subCategory: "Audio",
-    brand: "SoundMax",
-    images: [],
-    variants: [],
-    rating: 0,
-    numReviews: 0,
-    isActive: true,
-  },
-  {
-    name: "Smart Watch",
-    description:
-      "Track your daily activity, monitor your fitness, and stay connected with this smart watch.",
-    price: 2499,
-    stock: 10,
-    category: "Electronics",
-    subCategory: "Wearables",
-    brand: "TechPro",
-    images: [],
-    variants: [],
-    rating: 0,
-    numReviews: 0,
-    isActive: true,
-  },
-  {
-    name: "Casual T-Shirt",
-    description:
-      "A comfortable casual T-shirt suitable for everyday wear.",
-    price: 799,
-    stock: 20,
-    category: "Fashion",
-    subCategory: "Clothing",
-    brand: "UrbanStyle",
-    images: [],
-    variants: [
-      { name: "Size", options: ["S", "M", "L", "XL"] },
-      { name: "Color", options: ["Black", "White", "Blue"] },
-    ],
-    rating: 0,
-    numReviews: 0,
-    isActive: true,
-  },
-  {
-    name: "Running Shoes",
-    description:
-      "Lightweight and comfortable running shoes for everyday activities.",
-    price: 1999,
-    stock: 12,
-    category: "Fashion",
-    subCategory: "Footwear",
-    brand: "RunFast",
-    images: [],
-    variants: [
-      { name: "Size", options: ["7", "8", "9", "10"] },
-    ],
-    rating: 0,
-    numReviews: 0,
-    isActive: true,
-  },
-  {
-    name: "Coffee Maker",
-    description:
-      "Prepare fresh coffee at home with this easy-to-use coffee maker.",
-    price: 1799,
-    stock: 8,
-    category: "Home & Kitchen",
-    subCategory: "Appliances",
-    brand: "HomeEssentials",
-    images: [],
-    variants: [],
-    rating: 0,
-    numReviews: 0,
-    isActive: true,
-  },
-  {
-    name: "Programming Book",
-    description:
-      "Improve your programming knowledge with this useful learning book.",
-    price: 599,
-    stock: 25,
-    category: "Books",
-    subCategory: "Education",
-    brand: "CodeLearn",
-    images: [],
-    variants: [],
-    rating: 0,
-    numReviews: 0,
-    isActive: true,
-  },
-];
+type SeedProduct = {
+  name: string;
+  description: string;
+  price: number;
+  stock: number;
+  category: string;
+  subCategory?: string;
+  brand: string;
+  images: string[];
+  variants: {
+    name: string;
+    options: string[];
+  }[];
+  rating?: number;
+  numReviews?: number;
+  isActive?: boolean;
+};
+
+function validateProducts(products: unknown): SeedProduct[] {
+  if (!Array.isArray(products) || products.length === 0) {
+    throw new Error("product.json must contain a non-empty product array.");
+  }
+
+  for (const [index, product] of products.entries()) {
+    if (
+      !product ||
+      typeof product.name !== "string" ||
+      typeof product.description !== "string" ||
+      typeof product.price !== "number" ||
+      typeof product.stock !== "number" ||
+      typeof product.category !== "string" ||
+      typeof product.brand !== "string" ||
+      !Array.isArray(product.images) ||
+      !Array.isArray(product.variants)
+    ) {
+      throw new Error(`Invalid product data at index ${index}.`);
+    }
+  }
+
+  return products as SeedProduct[];
+}
 
 async function seedProducts() {
   try {
@@ -112,23 +58,63 @@ async function seedProducts() {
       throw new Error("MONGODB_URI is missing from .env.local");
     }
 
+    const filePath = path.join(process.cwd(), "data", "product.json");
+    const fileContent = await readFile(filePath, "utf-8");
+    const products = validateProducts(JSON.parse(fileContent));
+
     await mongoose.connect(mongoUri);
     console.log("MongoDB connected.");
 
-    for (const product of sampleProducts) {
-      await Product.updateOne(
-        { name: product.name, brand: product.brand },
-        { $setOnInsert: product },
-        { upsert: true }
-      );
+    let inserted = 0;
+    let alreadyPresent = 0;
+    let imagesUpdated = 0;
+
+    for (const product of products) {
+      const existingProduct = await Product.findOne({
+        name: product.name,
+        brand: product.brand,
+      })
+        .select("_id images")
+        .lean();
+
+      if (existingProduct) {
+        alreadyPresent++;
+
+        // Add dataset images to older matching products only when
+        // they do not already have images.
+        if (
+          (!existingProduct.images || existingProduct.images.length === 0) &&
+          product.images.length > 0
+        ) {
+          await Product.updateOne(
+            { _id: existingProduct._id },
+            { $set: { images: product.images } }
+          );
+          imagesUpdated++;
+        }
+
+        continue;
+      }
+
+      await Product.create(product);
+      inserted++;
     }
 
-    console.log("Sample products seeded successfully.");
+    console.log("Product seeding completed.");
+    console.log(`Products inserted: ${inserted}`);
+    console.log(`Products already present: ${alreadyPresent}`);
+    console.log(`Existing products with images updated: ${imagesUpdated}`);
+    console.log(`Products in dataset: ${products.length}`);
   } catch (error) {
-    console.error("Error seeding products:", error);
+    console.error(
+      "Product seeding failed:",
+      error instanceof Error ? error.message : error
+    );
     process.exitCode = 1;
   } finally {
-    await mongoose.disconnect();
+    if (mongoose.connection.readyState !== 0) {
+      await mongoose.disconnect();
+    }
   }
 }
 

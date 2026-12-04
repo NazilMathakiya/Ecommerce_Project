@@ -1,0 +1,248 @@
+
+[
+  {
+    "name": "Pro Wireless Headphones",
+    "description": "Wireless over-ear headphones with clear sound, comfortable ear cushions and long battery life.",
+    "price": 2499,
+    "stock": 25,
+    "category": "Electronics",
+    "subCategory": "Audio",
+    "brand": "SoundMax",
+    "images": ["https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800"],
+    "variants": [
+      { "name": "Color", "options": ["Black", "White", "Blue"] }
+    ],
+    "rating": 0,
+    "numReviews": 0,
+    "isActive": true
+  },
+  {
+    "name": "Smartphone X Pro",
+    "description": "Modern smartphone with a high-resolution display, powerful processor and advanced camera.",
+    "price": 24999,
+    "stock": 15,
+    "category": "Electronics",
+    "subCategory": "Mobile",
+    "brand": "TechPro",
+    "images": ["https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800"],
+    "variants": [
+      { "name": "Storage", "options": ["128GB", "256GB"] },
+      { "name": "Color", "options": ["Black", "Silver"] }
+    ],
+    "rating": 0,
+    "numReviews": 0,
+    "isActive": true
+  },
+  {
+    "name": "Ultra Slim Laptop",
+    "description": "Lightweight laptop suitable for programming, office work and everyday productivity.",
+    "price": 54999,
+    "stock": 10,
+    "category": "Electronics",
+    "subCategory": "Laptop",
+    "brand": "TechPro",
+    "images": ["https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=800"],
+    "variants": [
+      { "name": "RAM", "options": ["8GB", "16GB"] },
+      { "name": "Storage", "options": ["256GB SSD", "512GB SSD"] }
+    ],
+    "rating": 0,
+    "numReviews": 0,
+    "isActive": true
+  },
+  {
+    "name": "Bluetooth Speaker",
+    "description": "Portable Bluetooth speaker with powerful sound and a compact design.",
+    "price": 1799,
+    "stock": 30,
+    "category": "Electronics",
+    "subCategory": "Audio",
+    "brand": "SoundMax",
+    "images": ["https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=800"],
+    "variants": [
+      { "name": "Color", "options": ["Black", "Blue", "Red"] }
+    ],
+    "rating": 0,
+    "numReviews": 0,
+    "isActive": true
+  },
+  {
+    "name": "Wireless Mouse",
+    "description": "Ergonomic wireless mouse designed for comfortable everyday computer use.",
+    "price": 699,
+    "stock": 40,
+    "category": "Electronics",
+    "subCategory": "Accessories",
+    "brand": "TechPro",
+    "images": ["https://images.unsplash.com/photo-1527814050087-3793815479db?w=800"],
+    "variants": [],
+    "rating": 0,
+    "numReviews": 0,
+    "isActive": true
+  },
+  {
+    "name": "Classic Men's T-Shirt",
+    "description": "Comfortable cotton T-shirt with a clean design for everyday wear.",
+    "price": 599,
+    "stock": 35,
+    "category": "Fashion",
+    "subCategory": "Men",
+    "brand": "UrbanStyle",
+    "images": ["https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800"],
+    "variants": [
+      { "name": "Size", "options": ["S", "M", "L", "XL"] },
+      { "name": "Color", "options": ["Black", "White", "Blue"] }
+    ],
+    "rating": 0,
+    "numReviews": 0,
+    "isActive": true
+  },
+  {
+    "name": "Women's Casual Dress",
+    "description": "Stylish and comfortable casual dress suitable for everyday occasions.",
+    "price": 1499,
+    "stock": 20,
+    "category": "Fashion",
+    "subCategory": "Women",
+    "brand": "UrbanStyle",
+    "images": ["https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=800"],
+    "variants": [
+      { "name": "Size", "options": ["S", "M", "L", "XL"] }
+    ],
+    "rating": 0,
+    "numReviews": 0,
+    "isActive": true
+  },
+  {
+    "name": "Running Sports Shoes",
+    "description": "Lightweight sports shoes with comfortable cushioning for walking and running.",
+    "price": 2299,
+    "stock": 18,
+    "category": "Fashion",
+    "subCategory": "Footwear",
+    "brand": "RunFast",
+    "images": ["https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800"],
+    "variants": [
+      { "name": "Size", "options": ["7", "8", "9", "10"] }
+    ],
+    "rating": 0,
+    "numReviews": 0,
+    "isActive": true
+  },
+  {
+    "name": "Leather Casual Wallet",
+    "description": "Compact everyday wallet with multiple card slots and a practical design.",
+    "price": 899,
+    "stock": 25,
+    "category": "Fashion",
+    "subCategory": "Accessories",
+    "brand": "UrbanStyle",
+    "images": ["https://images.unsplash.com/photo-1627123424574-724758594e93?w=800"],
+    "variants": [
+      { "name": "Color", "options": ["Black", "Brown"] }
+    ],
+    "rating": 0,
+    "numReviews": 0,
+    "isActive": true
+  },
+  {
+    "name": "Modern Study Desk",
+    "description": "Minimal wooden study desk suitable for home offices and study rooms.",
+    "price": 5999,
+    "stock": 8,
+    "category": "Home & Kitchen",
+    "subCategory": "Furniture",
+    "brand": "HomeEssentials",
+    "images": ["https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?w=800"],
+    "variants": [],
+    "rating": 0,
+    "numReviews": 0,
+    "isActive": true
+  },
+  {
+    "name": "Electric Coffee Maker",
+    "description": "Easy-to-use coffee maker for preparing fresh coffee at home.",
+    "price": 2799,
+    "stock": 12,
+    "category": "Home & Kitchen",
+    "subCategory": "Kitchen Appliances",
+    "brand": "HomeEssentials",
+    "images": ["https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=800"],
+    "variants": [],
+    "rating": 0,
+    "numReviews": 0,
+    "isActive": true
+  },
+  {
+    "name": "Decorative Table Lamp",
+    "description": "Modern decorative lamp that adds warm lighting to bedrooms and living rooms.",
+    "price": 1299,
+    "stock": 16,
+    "category": "Home & Kitchen",
+    "subCategory": "Decor",
+    "brand": "HomeEssentials",
+    "images": ["https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=800"],
+    "variants": [
+      { "name": "Color", "options": ["White", "Black"] }
+    ],
+    "rating": 0,
+    "numReviews": 0,
+    "isActive": true
+  },
+  {
+    "name": "Programming with JavaScript",
+    "description": "A beginner-friendly book covering JavaScript fundamentals and practical programming examples.",
+    "price": 699,
+    "stock": 30,
+    "category": "Books",
+    "subCategory": "Education",
+    "brand": "CodeLearn",
+    "images": ["https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800"],
+    "variants": [],
+    "rating": 0,
+    "numReviews": 0,
+    "isActive": true
+  },
+  {
+    "name": "The Mystery Collection",
+    "description": "An engaging fiction book filled with suspense, mystery and unexpected discoveries.",
+    "price": 449,
+    "stock": 22,
+    "category": "Books",
+    "subCategory": "Fiction",
+    "brand": "ReadMore",
+    "images": ["https://images.unsplash.com/photo-1512820790803-83ca734da794?w=800"],
+    "variants": [],
+    "rating": 0,
+    "numReviews": 0,
+    "isActive": true
+  },
+  {
+    "name": "Modern Computer Science",
+    "description": "A learning resource covering computer science concepts, algorithms and software development.",
+    "price": 899,
+    "stock": 14,
+    "category": "Books",
+    "subCategory": "Technology",
+    "brand": "CodeLearn",
+    "images": ["https://images.unsplash.com/photo-1532012197267-da84d127e765?w=800"],
+    "variants": [],
+    "rating": 0,
+    "numReviews": 0,
+    "isActive": true
+  },
+  {
+    "name": "Data Structures and Algorithms",
+    "description": "A practical guide to data structures, algorithms and problem-solving techniques.",
+    "price": 799,
+    "stock": 19,
+    "category": "Books",
+    "subCategory": "Education",
+    "brand": "CodeLearn",
+    "images": ["https://images.unsplash.com/photo-1516979187457-637abb4f9353?w=800"],
+    "variants": [],
+    "rating": 0,
+    "numReviews": 0,
+    "isActive": true
+  }
+]

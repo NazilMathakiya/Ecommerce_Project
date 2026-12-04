@@ -85,6 +85,8 @@ export async function createOrder(
 
   const mongoSession = await mongoose.startSession();
 
+  let orderId = "";
+
   try {
     await mongoSession.withTransaction(async () => {
       for (const item of orderItems) {
@@ -107,7 +109,7 @@ export async function createOrder(
         }
       }
 
-      await Order.create(
+      const createdOrders = await Order.create(
         [
           {
             orderNumber,
@@ -133,6 +135,8 @@ export async function createOrder(
         { session: mongoSession }
       );
 
+      orderId = createdOrders[0]._id.toString();
+
       await Cart.deleteOne(
         { user: userId },
         { session: mongoSession }
@@ -142,7 +146,7 @@ export async function createOrder(
     await mongoSession.endSession();
   }
 
-  return { orderNumber };
+  return { orderId, orderNumber };
 }
 
 export async function updateOrderStatus(params: {

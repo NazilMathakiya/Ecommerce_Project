@@ -1,3 +1,4 @@
+
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
@@ -16,12 +17,14 @@ export default async function AccountLayout({
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto grid max-w-7xl gap-6 md:grid-cols-[240px_1fr]">
+    <div className="min-h-screen bg-gray-50">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-6 sm:px-6 sm:py-8 md:grid-cols-[220px_minmax(0,1fr)] lg:gap-8 lg:px-8">
         <AccountSidebar />
 
-        <section className="min-w-0">{children}</section>
+        <section className="min-w-0">
+          {children}
+        </section>
       </div>
-    </main>
+    </div>
   );
 }
