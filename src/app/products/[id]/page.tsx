@@ -1,11 +1,14 @@
+
 import { notFound } from "next/navigation";
 import mongoose from "mongoose";
-import { getServerSession } from "next-auth";
 
-import authOptions from "@/lib/authOptions";
+import connectToDatabase from "@/lib/mongodb";
+import Product from "@/models/Product";
 import { getActiveProductById } from "@/lib/services/product.service";
 import { getProductReviews } from "@/lib/services/review.service";
 import ProductDetailsClient from "@/components/products/ProductDetailsClient";
+
+export const revalidate = 60;
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -16,6 +19,18 @@ type ProductVariant = {
   options: string[];
 };
 
+export async function generateStaticParams() {
+  await connectToDatabase();
+
+  const products = await Product.find({ isActive: true })
+    .select("_id")
+    .lean();
+
+  return products.map((product) => ({
+    id: product._id.toString(),
+  }));
+}
+
 export default async function ProductDetailsPage({
   params,
 }: PageProps) {
@@ -25,10 +40,7 @@ export default async function ProductDetailsPage({
     notFound();
   }
 
-  const [product, session] = await Promise.all([
-    getActiveProductById(id),
-    getServerSession(authOptions),
-  ]);
+  const product = await getActiveProductById(id);
 
   if (!product) {
     notFound();
@@ -82,7 +94,6 @@ export default async function ProductDetailsPage({
     <ProductDetailsClient
       initialProduct={initialProduct}
       initialReviews={initialReviews}
-      currentUserId={session?.user?.id || ""}
     />
   );
 }

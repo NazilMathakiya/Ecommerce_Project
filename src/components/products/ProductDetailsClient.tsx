@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import useCartStore from "@/store/useCartStore";
+import { useSession } from "next-auth/react";
 
 type Product = {
   _id: string;
@@ -37,14 +38,15 @@ type Review = {
 type Props = {
   initialProduct: Product;
   initialReviews: Review[];
-  currentUserId: string;
+  
 };
 
 export default function ProductDetailsClient({
   initialProduct,
   initialReviews,
-  currentUserId,
 }: Props) {
+  const { data: session } = useSession();
+  const currentUserId = session?.user?.id || "";
   const [product, setProduct] = useState(initialProduct);
   const [reviews, setReviews] = useState(initialReviews);
 
