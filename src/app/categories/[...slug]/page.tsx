@@ -4,6 +4,25 @@ import CategoryProductsClient from "@/components/categories/CategoryProductsClie
 
 export const revalidate = 60;
 
+const categoryPaths = [
+  {
+    slug: "electronics",
+    subcategories: ["mobile", "laptop", "accessories", "audio"],
+  },
+  {
+    slug: "fashion",
+    subcategories: ["men", "women", "footwear", "accessories"],
+  },
+  {
+    slug: "home-kitchen",
+    subcategories: ["furniture", "kitchen-appliances", "decor"],
+  },
+  {
+    slug: "books",
+    subcategories: ["education", "fiction", "technology"],
+  },
+];
+
 type PageProps = {
   params: Promise<{
     slug: string[];
@@ -20,6 +39,17 @@ function formatName(value: string) {
 function getCategoryName(slug: string) {
   if (slug === "home-kitchen") return "Home & Kitchen";
   return formatName(slug);
+}
+
+export function generateStaticParams() {
+  return categoryPaths.flatMap((category) => [
+    {
+      slug: [category.slug],
+    },
+    ...category.subcategories.map((subCategory) => ({
+      slug: [category.slug, subCategory],
+    })),
+  ]);
 }
 
 export default async function CategoryProductsPage({
