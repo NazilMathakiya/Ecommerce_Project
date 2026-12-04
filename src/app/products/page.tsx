@@ -1,9 +1,10 @@
+
 import connectToDatabase from "@/lib/mongodb";
 import Product from "@/models/Product";
 import { getProducts } from "@/lib/services/product.service";
 import ProductListingClient from "@/components/products/ProductListingClient";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function ProductsPage() {
   await connectToDatabase();
