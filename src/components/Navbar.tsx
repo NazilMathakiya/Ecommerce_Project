@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import useCartStore from "@/store/useCartStore";
 import {
@@ -12,6 +13,7 @@ import {
 } from "@/lib/cartSync";
 
 export default function Navbar() {
+  const pathname = usePathname();
   const { data: session, status } = useSession();
 
   const cartItems = useCartStore((state) => state.cartItems);
@@ -23,19 +25,19 @@ export default function Navbar() {
   );
 
   const isAdmin = session?.user?.role === "ADMIN";
+  const isAdminRoute =
+    pathname === "/admin" || pathname.startsWith("/admin/");
+
+  const showAdminNavbar = isAdmin && isAdminRoute;
 
   async function handleLogout() {
-    // Save any pending cart change (for example a just-removed product)
-    // to MongoDB before the session ends.
     await flushCartSync();
 
-    // Stop saving so the emptied client cart is never written to MongoDB.
     const resumeCartSync = suspendCartSync();
 
     const previousItems = useCartStore.getState().cartItems;
     const previousOwner = localStorage.getItem(CART_OWNER_KEY);
 
-    // Clear the logged-in user's cart from the client only.
     useCartStore.setState({ cartItems: [] });
     localStorage.removeItem(CART_OWNER_KEY);
     localStorage.removeItem(CART_DIRTY_KEY);
@@ -43,8 +45,10 @@ export default function Navbar() {
     try {
       await signOut({ callbackUrl: "/login" });
     } catch {
-      // Logout failed: restore the cart and saving.
-      if (previousOwner) localStorage.setItem(CART_OWNER_KEY, previousOwner);
+      if (previousOwner) {
+        localStorage.setItem(CART_OWNER_KEY, previousOwner);
+      }
+
       useCartStore.setState({ cartItems: previousItems });
       resumeCartSync();
     }
@@ -53,7 +57,7 @@ export default function Navbar() {
   return (
     <nav className="flex flex-wrap items-center justify-between gap-4 bg-white px-8 py-5 shadow-sm">
       <Link
-        href={isAdmin ? "/admin" : "/"}
+        href={showAdminNavbar ? "/admin" : "/"}
         className="text-2xl font-bold text-blue-600"
       >
         ShopEase
@@ -62,21 +66,30 @@ export default function Navbar() {
       <div className="flex flex-wrap items-center gap-5 text-gray-700">
         {status === "loading" ? null : session ? (
           <>
-            {isAdmin ? (
+            {showAdminNavbar ? (
               <>
                 <Link href="/admin" className="hover:text-blue-600">
                   Dashboard
                 </Link>
 
-                <Link href="/admin/products" className="hover:text-blue-600">
+                <Link
+                  href="/admin/products"
+                  className="hover:text-blue-600"
+                >
                   Manage Products
                 </Link>
 
-                <Link href="/admin/orders" className="hover:text-blue-600">
+                <Link
+                  href="/admin/orders"
+                  className="hover:text-blue-600"
+                >
                   Manage Orders
                 </Link>
 
-                <Link href="/admin/revenue" className="hover:text-blue-600">
+                <Link
+                  href="/admin/revenue"
+                  className="hover:text-blue-600"
+                >
                   Revenue
                 </Link>
               </>
