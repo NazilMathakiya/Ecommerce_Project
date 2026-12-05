@@ -78,7 +78,7 @@ export default function AdminOrdersPage() {
   const [updatingId, setUpdatingId] = useState("");
 
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("PENDING");
+const [statusFilter, setStatusFilter] = useState("ALL");
   const [page, setPage] = useState(1);
 
   const pageSize = 10;
