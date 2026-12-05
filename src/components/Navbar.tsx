@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
@@ -61,9 +62,16 @@ export default function Navbar() {
       <nav className="flex flex-wrap items-center justify-between gap-4 bg-white px-8 py-5 shadow-sm">
         <Link
           href={showAdminNavbar ? "/admin" : "/"}
-          className="text-2xl font-bold text-blue-600"
+          className="flex items-center"
         >
-          ShopEase
+          <Image
+            src="/images/shopease-logo.svg"
+            alt="ShopEase"
+            width={220}
+            height={64}
+            priority
+            className="h-10 w-auto"
+          />
         </Link>
 
         <div className="flex flex-wrap items-center gap-5 text-gray-700">

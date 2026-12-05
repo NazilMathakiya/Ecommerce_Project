@@ -145,8 +145,8 @@ export default function CartPage() {
 
                   <div className="flex items-center gap-3">
                     <button
-                    title="Decrease quantity"
                       type="button"
+                      title="Decrease quantity"
                       onClick={() =>
                         updateQuantity(
                           item.productId,
@@ -165,7 +165,6 @@ export default function CartPage() {
                     </span>
 
                     <button
-                    title="Increase quantity"
                       type="button"
                       onClick={() =>
                         updateQuantity(

@@ -1,7 +1,7 @@
-
 "use client";
 
-import { useState } from "react";
+import { cloneElement, useId, useState } from "react";
+import type { ReactElement } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -98,90 +98,74 @@ export default function CheckoutClient() {
                 Shipping Details
               </h2>
 
-              <div>
+              <CheckoutField label="Full Name" error={errors.name?.message}>
                 <input
                   {...register("name")}
                   placeholder="Full Name"
-                  aria-label="Full Name"
                   className={inputClass}
                 />
-                <p className="text-sm text-red-600" role="alert">
-                  {errors.name?.message}
-                </p>
-              </div>
+              </CheckoutField>
 
-              <div>
+              <CheckoutField
+                label="Phone Number"
+                error={errors.phone?.message}
+              >
                 <input
                   {...register("phone")}
                   placeholder="10-digit Phone Number"
-                  aria-label="Phone Number"
                   className={inputClass}
                 />
-                <p className="text-sm text-red-600" role="alert">
-                  {errors.phone?.message}
-                </p>
-              </div>
+              </CheckoutField>
 
-              <div>
+              <CheckoutField
+                label="Full Address"
+                error={errors.address?.message}
+              >
                 <textarea
                   {...register("address")}
                   placeholder="Full Address"
-                  aria-label="Full Address"
                   className={inputClass}
                 />
-                <p className="text-sm text-red-600" role="alert">
-                  {errors.address?.message}
-                </p>
-              </div>
+              </CheckoutField>
 
-              <div>
+              <CheckoutField label="City" error={errors.city?.message}>
                 <input
                   {...register("city")}
                   placeholder="City"
-                  aria-label="City"
                   className={inputClass}
                 />
-                <p className="text-sm text-red-600" role="alert">
-                  {errors.city?.message}
-                </p>
-              </div>
+              </CheckoutField>
 
-              <div>
+              <CheckoutField label="State" error={errors.state?.message}>
                 <input
                   {...register("state")}
                   placeholder="State"
-                  aria-label="State"
                   className={inputClass}
                 />
-                <p className="text-sm text-red-600" role="alert">
-                  {errors.state?.message}
-                </p>
-              </div>
+              </CheckoutField>
 
-              <div>
+              <CheckoutField
+                label="PIN Code"
+                error={errors.postalCode?.message}
+              >
                 <input
                   {...register("postalCode")}
                   placeholder="6-digit PIN Code"
-                  aria-label="PIN Code"
                   className={inputClass}
                 />
-                <p className="text-sm text-red-600" role="alert">
-                  {errors.postalCode?.message}
-                </p>
-              </div>
+              </CheckoutField>
 
-              <div>
+              <CheckoutField
+                label="Country"
+                error={errors.country?.message}
+              >
                 <input
                   {...register("country")}
                   placeholder="Country"
-                  aria-label="Country"
                   defaultValue="India"
                   className={inputClass}
                 />
-                <p className="text-sm text-red-600" role="alert">
-                  {errors.country?.message}
-                </p>
-              </div>
+              </CheckoutField>
 
               <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
                 <p className="font-semibold text-gray-800">
@@ -256,5 +240,46 @@ export default function CheckoutClient() {
         </div>
       </div>
     </main>
+  );
+}
+
+function CheckoutField({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error?: string;
+  children: ReactElement;
+}) {
+  const fieldId = useId();
+  const errorId = `${fieldId}-error`;
+
+  const accessibleInput = cloneElement(
+    children as ReactElement<Record<string, unknown>>,
+    {
+      id: fieldId,
+      "aria-describedby": error ? errorId : undefined,
+      "aria-invalid": Boolean(error),
+    }
+  );
+
+  return (
+    <div>
+      <label
+        htmlFor={fieldId}
+        className="mb-1 block text-sm font-medium text-gray-700"
+      >
+        {label}
+      </label>
+
+      {accessibleInput}
+
+      {error && (
+        <p id={errorId} role="alert" className="mt-1 text-sm text-red-600">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

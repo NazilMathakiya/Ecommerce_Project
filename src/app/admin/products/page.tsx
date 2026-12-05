@@ -1,7 +1,16 @@
-
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+} from "react";
+import type { ReactElement, ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -375,35 +384,19 @@ export default function AdminProductsPage() {
 
               <div className="grid gap-5 md:grid-cols-2">
                 <FormField label="Product name" error={errors.name?.message}>
-                  <input
-                    {...register("name")}
-                    placeholder="Product name"
-                    className={inputClass}
-                  />
+                  <input {...register("name")} placeholder="Product name" className={inputClass} />
                 </FormField>
 
                 <FormField label="Brand" error={errors.brand?.message}>
-                  <input
-                    {...register("brand")}
-                    placeholder="Brand name"
-                    className={inputClass}
-                  />
+                  <input {...register("brand")} placeholder="Brand name" className={inputClass} />
                 </FormField>
 
                 <FormField label="Category" error={errors.category?.message}>
-                  <input
-                    {...register("category")}
-                    placeholder="Category"
-                    className={inputClass}
-                  />
+                  <input {...register("category")} placeholder="Category" className={inputClass} />
                 </FormField>
 
                 <FormField label="Subcategory" error={errors.subCategory?.message}>
-                  <input
-                    {...register("subCategory")}
-                    placeholder="Subcategory"
-                    className={inputClass}
-                  />
+                  <input {...register("subCategory")} placeholder="Subcategory" className={inputClass} />
                 </FormField>
               </div>
             </div>
@@ -451,7 +444,10 @@ export default function AdminProductsPage() {
                   />
                 </FormField>
 
-                <FormField label="Product image URLs">
+                <FormField
+                  label="Product image URLs"
+                  error={errors.images?.message}
+                >
                   <textarea
                     value={imageUrls}
                     onChange={(event) => {
@@ -468,11 +464,6 @@ export default function AdminProductsPage() {
                     placeholder="https://example.com/image1.jpg, https://example.com/image2.jpg"
                     className={inputClass}
                   />
-                  {errors.images?.message && (
-                    <p role="alert" className="mt-1 text-xs text-red-600">
-                      {errors.images.message}
-                    </p>
-                  )}
                   <p className="mt-2 text-xs text-slate-400">
                     Separate multiple image URLs with commas.
                   </p>
@@ -843,16 +834,48 @@ function FormField({
 }: {
   label: string;
   error?: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
+  const fieldId = useId();
+  const errorId = `${fieldId}-error`;
+  let controlAssigned = false;
+
+  const accessibleChildren = Children.map(children, (child) => {
+    if (
+      !controlAssigned &&
+      isValidElement(child) &&
+      (child.type === "input" ||
+        child.type === "textarea" ||
+        child.type === "select")
+    ) {
+      controlAssigned = true;
+
+      return cloneElement(
+        child as ReactElement<Record<string, unknown>>,
+        {
+          id: fieldId,
+          "aria-describedby": error ? errorId : undefined,
+          "aria-invalid": Boolean(error),
+        }
+      );
+    }
+
+    return child;
+  });
+
   return (
     <div>
-      <label className="mb-2 block text-sm font-medium text-slate-700">
+      <label
+        htmlFor={fieldId}
+        className="mb-2 block text-sm font-medium text-slate-700"
+      >
         {label}
       </label>
-      {children}
+
+      {accessibleChildren}
+
       {error && (
-        <p role="alert" className="mt-1 text-xs text-red-600">
+        <p id={errorId} role="alert" className="mt-1 text-xs text-red-600">
           {error}
         </p>
       )}
