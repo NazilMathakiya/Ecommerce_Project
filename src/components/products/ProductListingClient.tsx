@@ -41,6 +41,11 @@ type Props = {
   initialFilters: Filters;
 };
 
+const fieldClass =
+  "w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-500 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100";
+
+const labelClass = "mb-2 block text-sm font-semibold text-gray-800";
+
 export default function ProductListingClient({
   initialProducts,
   initialPagination,
@@ -215,114 +220,193 @@ export default function ProductListingClient({
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 px-8 py-12">
-      <h1 className="mb-8 text-3xl font-bold text-gray-800">
-        All Products
-      </h1>
+    <main className="min-h-screen bg-gray-50 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mb-8">
+        <p className="text-sm font-bold uppercase tracking-widest text-blue-600">
+          Discover your favorites
+        </p>
+        <h1 className="mt-2 text-3xl font-extrabold text-gray-900">
+          All Products
+        </h1>
+        <p className="mt-2 text-gray-600">
+          Browse our collection and find exactly what you need.
+        </p>
+      </div>
 
       <form
         onSubmit={handleSearch}
-        className="mb-8 grid grid-cols-1 gap-4 rounded-xl bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-3"
+        className="mb-8 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6"
       >
-        <input
-          type="text"
-          placeholder="Search products..."
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="rounded-lg border px-4 py-2 outline-none focus:border-blue-500"
-        />
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4">
+          <div>
+            <h2 className="text-lg font-bold text-gray-900">
+              Find Products
+            </h2>
+            <p className="mt-1 text-sm text-gray-500">
+              Search and refine your product selection.
+            </p>
+          </div>
 
-        <select
-          value={category}
-          onChange={(event) => {
-            setCategory(event.target.value);
-            setSubCategory("");
-          }}
-          className="rounded-lg border px-4 py-2"
-        >
-          <option value="">All Categories</option>
+          <Link
+            href="/products"
+            className="text-sm font-semibold text-blue-600 hover:text-blue-800"
+          >
+            Clear all filters
+          </Link>
+        </div>
 
-          {categories.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </select>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <label className={labelClass} htmlFor="product-search">
+              Search Products
+            </label>
+            <input
+              id="product-search"
+              type="text"
+              placeholder="Enter product name..."
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className={fieldClass}
+            />
+          </div>
 
-        <select
-          value={subCategory}
-          onChange={(event) => setSubCategory(event.target.value)}
-          disabled={!category || subCategories.length === 0 || filtersLoading}
-          className="rounded-lg border px-4 py-2 disabled:bg-gray-100 disabled:text-gray-400"
-        >
-          <option value="">All Subcategories</option>
+          <div>
+            <label className={labelClass} htmlFor="product-category">
+              Category
+            </label>
+            <select
+              id="product-category"
+              value={category}
+              onChange={(event) => {
+                setCategory(event.target.value);
+                setSubCategory("");
+              }}
+              className={fieldClass}
+            >
+              <option value="">All Categories</option>
+              {categories.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </div>
 
-          {subCategories.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </select>
+          <div>
+            <label className={labelClass} htmlFor="product-subcategory">
+              Subcategory
+            </label>
+            <select
+              id="product-subcategory"
+              value={subCategory}
+              onChange={(event) => setSubCategory(event.target.value)}
+              disabled={!category || subCategories.length === 0 || filtersLoading}
+              className={`${fieldClass} disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500`}
+            >
+              <option value="">
+                {filtersLoading ? "Loading subcategories..." : "All Subcategories"}
+              </option>
+              {subCategories.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </div>
 
-        <select
-          value={brand}
-          onChange={(event) => setBrand(event.target.value)}
-          className="rounded-lg border px-4 py-2"
-        >
-          <option value="">All Brands</option>
+          <div>
+            <label className={labelClass} htmlFor="product-brand">
+              Brand
+            </label>
+            <select
+              id="product-brand"
+              value={brand}
+              onChange={(event) => setBrand(event.target.value)}
+              className={fieldClass}
+            >
+              <option value="">All Brands</option>
+              {brands.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </div>
 
-          {brands.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </select>
+          <div>
+            <label className={labelClass} htmlFor="product-sort">
+              Sort By
+            </label>
+            <select
+              id="product-sort"
+              value={sort}
+              onChange={(event) => setSort(event.target.value)}
+              className={fieldClass}
+            >
+              <option value="newest">Newest First</option>
+              <option value="price-low">Price: Low to High</option>
+              <option value="price-high">Price: High to Low</option>
+            </select>
+          </div>
 
-        <select
-          value={sort}
-          onChange={(event) => setSort(event.target.value)}
-          className="rounded-lg border px-4 py-2"
-        >
-          <option value="newest">Newest First</option>
-          <option value="price-low">Price: Low to High</option>
-          <option value="price-high">Price: High to Low</option>
-        </select>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelClass} htmlFor="minimum-price">
+                Minimum Price (₹)
+              </label>
+              <input
+                id="minimum-price"
+                type="number"
+                min="0"
+                placeholder="Min"
+                value={minPrice}
+                onChange={(event) => setMinPrice(event.target.value)}
+                className={fieldClass}
+              />
+            </div>
 
-        <input
-          type="number"
-          min="0"
-          placeholder="Minimum price (₹)"
-          value={minPrice}
-          onChange={(event) => setMinPrice(event.target.value)}
-          className="rounded-lg border px-4 py-2"
-        />
+            <div>
+              <label className={labelClass} htmlFor="maximum-price">
+                Maximum Price (₹)
+              </label>
+              <input
+                id="maximum-price"
+                type="number"
+                min="0"
+                placeholder="Max"
+                value={maxPrice}
+                onChange={(event) => setMaxPrice(event.target.value)}
+                className={fieldClass}
+              />
+            </div>
+          </div>
+        </div>
 
-        <input
-          type="number"
-          min="0"
-          placeholder="Maximum price (₹)"
-          value={maxPrice}
-          onChange={(event) => setMaxPrice(event.target.value)}
-          className="rounded-lg border px-4 py-2"
-        />
-
-        <button
-          type="submit"
-          className="rounded-lg bg-blue-600 px-6 py-2 font-semibold text-white hover:bg-blue-700"
-        >
-          Apply Filters
-        </button>
+        <div className="mt-6 flex justify-end">
+          <button
+            type="submit"
+            className="w-full rounded-lg bg-blue-600 px-7 py-3 font-bold text-white transition hover:bg-blue-700 sm:w-auto"
+          >
+            Apply Filters
+          </button>
+        </div>
       </form>
 
       {loading ? (
-        <p className="text-center text-gray-600">Loading products...</p>
+        <p className="py-10 text-center text-gray-600">
+          Loading products...
+        </p>
       ) : error ? (
-        <p className="text-center text-red-600">{error}</p>
+        <p className="rounded-lg bg-red-50 p-4 text-center text-red-700">
+          {error}
+        </p>
       ) : products.length === 0 ? (
-        <p className="text-gray-600">No products found.</p>
+        <p className="rounded-xl border border-gray-200 bg-white p-10 text-center text-gray-600">
+          No products found.
+        </p>
       ) : (
         <>
-          <p className="mb-5 text-sm text-gray-500">
+          <p className="mb-5 text-sm text-gray-600">
             Showing {products.length} of {pagination.totalProducts} products
           </p>
 
@@ -348,23 +432,23 @@ export default function ProductListingClient({
           </div>
 
           {pagination.totalPages > 1 && (
-            <div className="mt-10 flex items-center justify-center gap-4">
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
               <button
                 onClick={() => setPage((current) => current - 1)}
                 disabled={page <= 1}
-                className="rounded-lg border bg-white px-4 py-2 disabled:opacity-40"
+                className="rounded-lg border border-black bg-black px-5 py-2.5 font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Previous
               </button>
 
-              <span className="text-gray-700">
+              <span className="font-medium text-gray-800">
                 Page {pagination.currentPage} of {pagination.totalPages}
               </span>
 
               <button
                 onClick={() => setPage((current) => current + 1)}
                 disabled={page >= pagination.totalPages}
-                className="rounded-lg border bg-white px-4 py-2 disabled:opacity-40"
+                className="rounded-lg border border-black bg-black px-5 py-2.5 font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Next
               </button>
@@ -411,7 +495,7 @@ function ProductCard({
   }
 
   return (
-    <div className="rounded-xl bg-white p-5 shadow-sm transition hover:shadow-md">
+    <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
       <div className="group relative">
         <Link href={`/products/${product._id}`}>
           <div className="flex h-48 items-center justify-center overflow-hidden rounded-lg bg-gray-100">

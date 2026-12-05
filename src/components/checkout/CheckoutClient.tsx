@@ -210,7 +210,7 @@ export default function CheckoutClient() {
           </section>
 
           <section className="rounded-xl bg-white p-6 shadow-sm">
-            <h2 className="mb-5 text-xl font-bold text-gray-800">
+            <h2 className="mb-5 text-xl font-bold text-black">
               Order Summary
             </h2>
 
@@ -247,9 +247,9 @@ export default function CheckoutClient() {
                 <span>Free</span>
               </div>
 
-              <div className="mt-4 flex justify-between text-lg font-bold text-gray-800">
+              <div className="mt-4 flex justify-between text-lg font-bold text-black">
                 <span>Total</span>
-                <span className="text-blue-600">₹{subtotal}</span>
+                <span>₹{subtotal}</span>
               </div>
             </div>
           </section>
