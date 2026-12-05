@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -22,35 +23,66 @@ type Pagination = {
   limit: number;
 };
 
+type Filters = {
+  search: string;
+  category: string;
+  subCategory: string;
+  brand: string;
+  minPrice: string;
+  maxPrice: string;
+  sort: string;
+};
+
 type Props = {
   initialProducts: Product[];
   initialPagination: Pagination;
   initialCategories: string[];
+  initialBrands: string[];
+  initialFilters: Filters;
 };
 
 export default function ProductListingClient({
   initialProducts,
   initialPagination,
   initialCategories,
+  initialBrands,
+  initialFilters,
 }: Props) {
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [categories] = useState<string[]>(initialCategories);
+  const [brands] = useState<string[]>(initialBrands);
   const [subCategories, setSubCategories] = useState<string[]>([]);
   const [filtersLoading, setFiltersLoading] = useState(false);
 
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("");
-  const [subCategory, setSubCategory] = useState("");
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [sort, setSort] = useState("newest");
+  const [search, setSearch] = useState(initialFilters.search);
+  const [category, setCategory] = useState(initialFilters.category);
+  const [subCategory, setSubCategory] = useState(
+    initialFilters.subCategory
+  );
+  const [brand, setBrand] = useState(initialFilters.brand);
+  const [minPrice, setMinPrice] = useState(initialFilters.minPrice);
+  const [maxPrice, setMaxPrice] = useState(initialFilters.maxPrice);
+  const [sort, setSort] = useState(initialFilters.sort);
 
-  const [appliedSearch, setAppliedSearch] = useState("");
-  const [appliedCategory, setAppliedCategory] = useState("");
-  const [appliedSubCategory, setAppliedSubCategory] = useState("");
-  const [appliedMinPrice, setAppliedMinPrice] = useState("");
-  const [appliedMaxPrice, setAppliedMaxPrice] = useState("");
-  const [appliedSort, setAppliedSort] = useState("newest");
+  const [appliedSearch, setAppliedSearch] = useState(
+    initialFilters.search
+  );
+  const [appliedCategory, setAppliedCategory] = useState(
+    initialFilters.category
+  );
+  const [appliedSubCategory, setAppliedSubCategory] = useState(
+    initialFilters.subCategory
+  );
+  const [appliedBrand, setAppliedBrand] = useState(
+    initialFilters.brand
+  );
+  const [appliedMinPrice, setAppliedMinPrice] = useState(
+    initialFilters.minPrice
+  );
+  const [appliedMaxPrice, setAppliedMaxPrice] = useState(
+    initialFilters.maxPrice
+  );
+  const [appliedSort, setAppliedSort] = useState(initialFilters.sort);
 
   const [page, setPage] = useState(1);
   const [pagination, setPagination] =
@@ -98,7 +130,6 @@ export default function ProductListingClient({
   }, [category]);
 
   useEffect(() => {
-    // Initial products are already fetched by the Server Component.
     if (firstRender.current) {
       firstRender.current = false;
       return;
@@ -120,6 +151,7 @@ export default function ProductListingClient({
         if (appliedSubCategory) {
           params.set("subCategory", appliedSubCategory);
         }
+        if (appliedBrand) params.set("brand", appliedBrand);
         if (appliedMinPrice) params.set("minPrice", appliedMinPrice);
         if (appliedMaxPrice) params.set("maxPrice", appliedMaxPrice);
 
@@ -146,6 +178,7 @@ export default function ProductListingClient({
     appliedSearch,
     appliedCategory,
     appliedSubCategory,
+    appliedBrand,
     appliedMinPrice,
     appliedMaxPrice,
     appliedSort,
@@ -170,10 +203,12 @@ export default function ProductListingClient({
       return;
     }
 
+    setError("");
     setPage(1);
     setAppliedSearch(search.trim());
     setAppliedCategory(category);
     setAppliedSubCategory(subCategory);
+    setAppliedBrand(brand);
     setAppliedMinPrice(minPrice.trim());
     setAppliedMaxPrice(maxPrice.trim());
     setAppliedSort(sort);
@@ -223,6 +258,20 @@ export default function ProductListingClient({
           <option value="">All Subcategories</option>
 
           {subCategories.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={brand}
+          onChange={(event) => setBrand(event.target.value)}
+          className="rounded-lg border px-4 py-2"
+        >
+          <option value="">All Brands</option>
+
+          {brands.map((item) => (
             <option key={item} value={item}>
               {item}
             </option>
