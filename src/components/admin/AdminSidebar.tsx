@@ -1,6 +1,7 @@
 
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -19,18 +20,17 @@ export default function AdminSidebar() {
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-slate-200 bg-white lg:flex">
-        <div className="flex h-20 items-center gap-3 border-b border-slate-100 px-6">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-xl font-bold text-white">
-            S
-          </div>
-          <div>
-            <p className="text-lg font-bold tracking-tight text-slate-900">
-              ShopEase
-            </p>
-            <p className="text-xs font-medium text-slate-400">
-              ADMIN PANEL
-            </p>
-          </div>
+        <div className="flex h-20 items-center border-b border-slate-100 px-6">
+          <Link href="/admin" className="flex items-center">
+            <Image
+              src="/images/shopease-logo.svg"
+              alt="ShopEase"
+              width={220}
+              height={64}
+              priority
+              className="h-10 w-auto"
+            />
+          </Link>
         </div>
 
         <div className="px-4 pt-8">
@@ -81,8 +81,15 @@ export default function AdminSidebar() {
 
       <div className="sticky top-0 z-30 border-b border-slate-200 bg-white lg:hidden">
         <div className="flex h-16 items-center justify-between px-4">
-          <Link href="/admin" className="text-lg font-bold text-slate-900">
-            ShopEase <span className="text-indigo-600">Admin</span>
+          <Link href="/admin" className="flex items-center">
+            <Image
+              src="/images/shopease-logo.svg"
+              alt="ShopEase"
+              width={220}
+              height={64}
+              priority
+              className="h-9 w-auto"
+            />
           </Link>
 
           <Link

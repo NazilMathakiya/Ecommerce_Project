@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="64" viewBox="0 0 220 64" fill="none">
+  <rect x="2" y="4" width="56" height="56" rx="14" fill="#2563EB"/>
+  <path d="M15 23H45L42 45H18L15 23Z" stroke="white" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M22 23C22 17.5 25.5 14 30 14C34.5 14 38 17.5 38 23" stroke="white" stroke-width="3" stroke-linecap="round"/>
+  <path d="M24 31V37M30 31V37M36 31V37" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="70" y="42" font-family="Arial, sans-serif" font-size="29" font-weight="700" fill="#2563EB">ShopEase</text>
+</svg>

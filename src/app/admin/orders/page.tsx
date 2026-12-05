@@ -78,7 +78,7 @@ export default function AdminOrdersPage() {
   const [updatingId, setUpdatingId] = useState("");
 
   const [search, setSearch] = useState("");
-const [statusFilter, setStatusFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState("PENDING");
   const [page, setPage] = useState(1);
 
   const pageSize = 10;
@@ -145,10 +145,10 @@ const [statusFilter, setStatusFilter] = useState("ALL");
 
   async function updateStatus(orderId: string, status: string) {
     const needsReason = [
-  "REJECTED",
-  "CANCELLED",
-  "RETURN_REJECTED",
-].includes(status);
+      "REJECTED",
+      "CANCELLED",
+      "RETURN_REJECTED",
+    ].includes(status);
 
     let reason = "";
 

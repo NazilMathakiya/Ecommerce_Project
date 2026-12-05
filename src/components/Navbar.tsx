@@ -117,6 +117,15 @@ export default function Navbar() {
                   <Link href="/orders" className="hover:text-blue-600">
                     My Orders
                   </Link>
+
+                  {isAdmin && (
+                    <Link
+                      href="/admin"
+                      className="font-semibold text-indigo-600 hover:text-indigo-700"
+                    >
+                      Admin Panel
+                    </Link>
+                  )}
                 </>
               )}
 
