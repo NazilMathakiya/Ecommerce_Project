@@ -1,3 +1,4 @@
+
 import Order from "@/models/Order";
 import Product from "@/models/Product";
 import User from "@/models/User";
@@ -117,6 +118,8 @@ export async function getAdminDashboardStats() {
     confirmedOrders,
     shippedOrders,
     deliveredOrders,
+    cancelledOrRejectedOrders,
+    returnRequestsWaiting,
     totalProducts,
     activeProducts,
     totalCustomers,
@@ -141,6 +144,14 @@ export async function getAdminDashboardStats() {
     Order.countDocuments({ status: "SHIPPED" }),
 
     Order.countDocuments({ status: "DELIVERED" }),
+
+    Order.countDocuments({
+      status: { $in: ["CANCELLED", "REJECTED"] },
+    }),
+
+    Order.countDocuments({
+      status: "RETURN_REQUESTED",
+    }),
 
     Product.countDocuments(),
 
@@ -212,6 +223,8 @@ export async function getAdminDashboardStats() {
       confirmedOrders,
       shippedOrders,
       deliveredOrders,
+      cancelledOrRejectedOrders,
+      returnRequestsWaiting,
       totalProducts,
       activeProducts,
       totalCustomers,

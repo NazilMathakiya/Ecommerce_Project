@@ -421,7 +421,7 @@ function ProductCard({
                 src={image}
                 alt={product.name}
                 onError={() => setImageError(true)}
-                className="h-full w-full object-contain transition duration-300 group-hover:scale-105"
+                className="h-full w-full object-cover object-center transition duration-300 group-hover:scale-105"
               />
             ) : (
               <div className="flex flex-col items-center gap-2 text-gray-400">

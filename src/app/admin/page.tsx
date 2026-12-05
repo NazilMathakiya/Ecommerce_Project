@@ -17,6 +17,8 @@ type DashboardData = {
     confirmedOrders: number;
     shippedOrders: number;
     deliveredOrders: number;
+    cancelledOrRejectedOrders: number;
+    returnRequestsWaiting: number;
     totalProducts: number;
     activeProducts: number;
     totalCustomers: number;
@@ -253,7 +255,7 @@ export default function AdminDashboard() {
 
           {loading && !data ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {Array.from({ length: 8 }).map((_, index) => (
+              {Array.from({ length: 10 }).map((_, index) => (
                 <div
                   key={index}
                   className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-white"
@@ -303,6 +305,22 @@ export default function AdminDashboard() {
                   title="Delivered Orders"
                   value={data.stats.deliveredOrders.toLocaleString("en-IN")}
                   description="Successfully delivered orders"
+                />
+
+                <StatCard
+                  title="Cancelled / Rejected Orders"
+                  value={data.stats.cancelledOrRejectedOrders.toLocaleString(
+                    "en-IN"
+                  )}
+                  description="Orders cancelled or rejected"
+                />
+
+                <StatCard
+                  title="Return Requests Waiting"
+                  value={data.stats.returnRequestsWaiting.toLocaleString(
+                    "en-IN"
+                  )}
+                  description="Return requests awaiting admin action"
                 />
 
                 <StatCard

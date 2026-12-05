@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -38,7 +39,6 @@ type Review = {
 type Props = {
   initialProduct: Product;
   initialReviews: Review[];
-  
 };
 
 export default function ProductDetailsClient({
@@ -47,12 +47,14 @@ export default function ProductDetailsClient({
 }: Props) {
   const { data: session } = useSession();
   const currentUserId = session?.user?.id || "";
+
   const [product, setProduct] = useState(initialProduct);
   const [reviews, setReviews] = useState(initialReviews);
 
   const [selectedVariant, setSelectedVariant] = useState("");
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [imageError, setImageError] = useState(false);
+  const [quantity, setQuantity] = useState(1);
 
   const [editingReviewId, setEditingReviewId] = useState("");
   const [editRating, setEditRating] = useState(5);
@@ -61,6 +63,10 @@ export default function ProductDetailsClient({
   const [reviewLoading, setReviewLoading] = useState(false);
 
   const addToCart = useCartStore((state) => state.addToCart);
+  const wishlist = useCartStore((state) => state.wishlist);
+  const toggleWishlist = useCartStore((state) => state.toggleWishlist);
+
+  const isWishlisted = wishlist.includes(product._id);
 
   const productImages = (product.images || []).filter(
     (image) =>
@@ -191,6 +197,16 @@ export default function ProductDetailsClient({
     setImageError(false);
   }
 
+  function decreaseQuantity() {
+    setQuantity((current) => Math.max(1, current - 1));
+  }
+
+  function increaseQuantity() {
+    setQuantity((current) =>
+      Math.min(product.stock, current + 1)
+    );
+  }
+
   return (
     <main className="min-h-screen bg-gray-50 px-4 py-8 sm:px-8 sm:py-12">
       <Link
@@ -209,7 +225,7 @@ export default function ProductDetailsClient({
                 key={currentImage}
                 src={currentImage}
                 alt={product.name}
-                className="h-full w-full object-contain"
+                className="h-full w-full object-cover object-center"
                 onError={() => setImageError(true)}
               />
             ) : (
@@ -314,8 +330,16 @@ export default function ProductDetailsClient({
             {product.description}
           </p>
 
-          <p className="mt-5 text-sm text-green-600">
-            Available Stock: {product.stock}
+          <p
+            className={`mt-5 text-sm ${
+              product.stock > 0
+                ? "text-green-600"
+                : "text-red-600"
+            }`}
+          >
+            {product.stock > 0
+              ? `Available Stock: ${product.stock}`
+              : "Out of Stock"}
           </p>
 
           {product.variants.map((variant) => (
@@ -364,7 +388,54 @@ export default function ProductDetailsClient({
             </div>
           ))}
 
+          {/* Quantity selector */}
+          <div className="mt-6">
+            <label className="block font-medium text-gray-700">
+              Quantity
+            </label>
+
+            <div className="mt-2 flex items-center gap-4">
+              <div className="flex items-center overflow-hidden rounded-lg border border-gray-300">
+                <button
+                  type="button"
+                  onClick={decreaseQuantity}
+                  disabled={quantity <= 1 || product.stock <= 0}
+                  aria-label="Decrease quantity"
+                  className="h-10 w-11 text-lg font-semibold text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  −
+                </button>
+
+                <span
+                  className="flex h-10 min-w-12 items-center justify-center border-x border-gray-300 px-3 font-semibold text-gray-800"
+                  aria-live="polite"
+                >
+                  {quantity}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={increaseQuantity}
+                  disabled={
+                    quantity >= product.stock || product.stock <= 0
+                  }
+                  aria-label="Increase quantity"
+                  className="h-10 w-11 text-lg font-semibold text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  +
+                </button>
+              </div>
+
+              <span className="text-sm text-gray-500">
+                {product.stock > 0
+                  ? `${product.stock} available`
+                  : "Unavailable"}
+              </span>
+            </div>
+          </div>
+
           <button
+            type="button"
             onClick={() =>
               addToCart({
                 productId: product._id,
@@ -372,7 +443,7 @@ export default function ProductDetailsClient({
                 price: product.price,
                 image: productImages[0] || "📦",
                 variant: selectedVariant,
-                quantity: 1,
+                quantity,
               })
             }
             disabled={product.stock <= 0}
@@ -381,6 +452,22 @@ export default function ProductDetailsClient({
             {product.stock > 0
               ? "Add to Cart"
               : "Out of Stock"}
+          </button>
+
+          {/* Wishlist toggle */}
+          <button
+            type="button"
+            onClick={() => toggleWishlist(product._id)}
+            aria-pressed={isWishlisted}
+            className={`mt-3 w-full rounded-lg border py-3 font-semibold transition ${
+              isWishlisted
+                ? "border-red-300 bg-red-50 text-red-600 hover:bg-red-100"
+                : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+            }`}
+          >
+            {isWishlisted
+              ? "❤️ Remove from Wishlist"
+              : "♡ Add to Wishlist"}
           </button>
         </div>
       </div>

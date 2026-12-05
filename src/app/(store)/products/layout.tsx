@@ -29,10 +29,17 @@ export default async function ProductsLayout({
   const brands = cleanValues(brandValues);
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-8 lg:flex-row lg:px-8">
-      <ProductSidebar categories={categories} brands={brands} />
+    <div className="min-h-screen w-full bg-gray-50">
+      <div className="flex w-full flex-col items-start gap-8 px-8 py-12 lg:flex-row">
+        <ProductSidebar
+          categories={categories}
+          brands={brands}
+        />
 
-      <div className="min-w-0 flex-1">{children}</div>
+        <div className="min-w-0 w-full flex-1">
+          {children}
+        </div>
+      </div>
     </div>
   );
 }

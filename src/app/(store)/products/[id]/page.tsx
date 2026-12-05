@@ -4,9 +4,13 @@ import mongoose from "mongoose";
 
 import connectToDatabase from "@/lib/mongodb";
 import Product from "@/models/Product";
-import { getActiveProductById } from "@/lib/services/product.service";
+import {
+  getActiveProductById,
+  getProducts,
+} from "@/lib/services/product.service";
 import { getProductReviews } from "@/lib/services/review.service";
 import ProductDetailsClient from "@/components/products/ProductDetailsClient";
+import RelatedProducts from "@/components/products/RelatedProducts";
 
 export const revalidate = 60;
 
@@ -46,7 +50,15 @@ export default async function ProductDetailsPage({
     notFound();
   }
 
-  const reviews = await getProductReviews(id);
+  const [reviews, relatedResult] = await Promise.all([
+    getProductReviews(id),
+    getProducts({
+      category: product.category,
+      page: 1,
+      limit: 8,
+      sortBy: "newest",
+    }),
+  ]);
 
   const variants = (product.variants || []) as ProductVariant[];
 
@@ -90,10 +102,28 @@ export default async function ProductDetailsPage({
     };
   });
 
+  const relatedProducts = relatedResult.products
+    .filter(
+      (relatedProduct) =>
+        relatedProduct._id.toString() !== id
+    )
+    .slice(0, 4)
+    .map((relatedProduct) => ({
+      _id: relatedProduct._id.toString(),
+      name: relatedProduct.name,
+      price: relatedProduct.price,
+      category: relatedProduct.category,
+      images: relatedProduct.images || [],
+    }));
+
   return (
-    <ProductDetailsClient
-      initialProduct={initialProduct}
-      initialReviews={initialReviews}
-    />
+    <>
+      <ProductDetailsClient
+        initialProduct={initialProduct}
+        initialReviews={initialReviews}
+      />
+
+      <RelatedProducts products={relatedProducts} />
+    </>
   );
 }
