@@ -103,7 +103,7 @@ export default function WishlistPage() {
                 className="rounded-xl bg-white p-5 shadow-sm transition hover:shadow-md"
               >
                 <Link href={`/products/${product._id}`}>
-                  <div className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-lg bg-gray-50 p-3">
+                  <div className="flex h-48 w-full items-center justify-center overflow-hidden rounded-lg bg-gray-100">
                     {image && !imageFailed ? (
                       <img
                         src={image}
@@ -116,7 +116,7 @@ export default function WishlistPage() {
                               : [...current, product._id]
                           )
                         }
-                        className="h-full w-full object-contain"
+                        className="h-full w-full object-cover object-center"
                       />
                     ) : (
                       <span className="text-5xl text-gray-400">

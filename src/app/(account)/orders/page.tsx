@@ -504,10 +504,10 @@ export default function OrdersPage() {
                             </div>
 
                             {order.status === "DELIVERED" && (
-                              <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 sm:max-w-md">
+                              <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 sm:max-w-md text-black">
                                 {review ? (
                                   <>
-                                    <h4 className="font-semibold text-gray-800">
+                                    <h4 className="font-semibold text-black">
                                       Your Submitted Review
                                     </h4>
 
@@ -516,36 +516,36 @@ export default function OrdersPage() {
                                       <span className="text-gray-300">
                                         {"★".repeat(5 - review.rating)}
                                       </span>
-                                      <span className="ml-2 text-sm text-gray-600">
+                                      <span className="ml-2 text-sm text-black">
                                         {review.rating}/5
                                       </span>
                                     </p>
 
-                                    <p className="mt-2 text-sm text-gray-700">
+                                    <p className="mt-2 text-sm text-black">
                                       {review.comment}
                                     </p>
 
-                                    <p className="mt-2 text-xs text-gray-500">
+                                    <p className="mt-2 text-xs text-gray-700">
                                       Submitted on{" "}
                                       {new Date(review.createdAt).toLocaleDateString("en-IN")}
                                     </p>
 
                                     {review.isVerifiedPurchase && (
-                                      <p className="mt-2 text-xs font-medium text-green-600">
+                                      <p className="mt-2 text-xs font-medium text-green-700">
                                         ✓ Verified Purchase
                                       </p>
                                     )}
                                   </>
                                 ) : (
                                   <>
-                                    <h4 className="font-semibold text-gray-800">
+                                    <h4 className="font-semibold text-black">
                                       Rate this product
                                     </h4>
 
                                     <div className="mt-3 flex flex-wrap items-center gap-3">
                                       <label
                                         htmlFor={`rating-${order._id}-${index}`}
-                                        className="text-sm text-gray-600"
+                                        className="text-sm text-black"
                                       >
                                         Your Rating
                                       </label>
@@ -559,7 +559,7 @@ export default function OrdersPage() {
                                             [item.product]: Number(event.target.value),
                                           }))
                                         }
-                                        className="rounded-lg border border-gray-300 bg-white p-2 text-sm"
+                                        className="rounded-lg border border-gray-300 bg-white p-2 text-sm text-black"
                                       >
                                         <option value={5}>5 - Excellent</option>
                                         <option value={4}>4 - Very Good</option>
@@ -580,7 +580,7 @@ export default function OrdersPage() {
                                       placeholder="Share your product experience..."
                                       rows={3}
                                       minLength={3}
-                                      className="mt-3 w-full rounded-lg border border-gray-300 bg-white p-3 text-sm outline-none focus:border-blue-600"
+                                      className="mt-3 w-full rounded-lg border border-gray-300 bg-white p-3 text-sm text-black placeholder:text-gray-500 outline-none focus:border-blue-600"
                                     />
 
                                     {reviewMessages[item.product] && (

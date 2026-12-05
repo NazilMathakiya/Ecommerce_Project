@@ -42,7 +42,6 @@ export default async function Home() {
 
   return (
     <main className="min-h-screen bg-gray-50">
-      {/* Hero */}
       <section className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-blue-950 to-indigo-900 text-white">
         <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-blue-500/20 blur-3xl" />
         <div className="absolute -bottom-32 left-1/3 h-80 w-80 rounded-full bg-indigo-400/20 blur-3xl" />
@@ -85,23 +84,17 @@ export default async function Home() {
             <div className="mt-12 grid max-w-lg grid-cols-3 gap-5 border-t border-white/15 pt-7">
               <div>
                 <p className="text-2xl font-bold">Easy</p>
-                <p className="mt-1 text-sm text-blue-200">
-                  Shopping
-                </p>
+                <p className="mt-1 text-sm text-blue-200">Shopping</p>
               </div>
 
               <div>
                 <p className="text-2xl font-bold">Secure</p>
-                <p className="mt-1 text-sm text-blue-200">
-                  Checkout
-                </p>
+                <p className="mt-1 text-sm text-blue-200">Checkout</p>
               </div>
 
               <div>
                 <p className="text-2xl font-bold">Quality</p>
-                <p className="mt-1 text-sm text-blue-200">
-                  Products
-                </p>
+                <p className="mt-1 text-sm text-blue-200">Products</p>
               </div>
             </div>
           </div>
@@ -165,7 +158,6 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Shopping benefits */}
       <section className="border-b border-gray-200 bg-white">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-6 py-7 sm:grid-cols-3 sm:px-8">
           <div className="flex items-center gap-4">
@@ -187,9 +179,7 @@ export default async function Home() {
               🔒
             </span>
             <div>
-              <h3 className="font-bold text-gray-900">
-                Secure Checkout
-              </h3>
+              <h3 className="font-bold text-gray-900">Secure Checkout</h3>
               <p className="mt-1 text-sm text-gray-500">
                 A straightforward order process
               </p>
@@ -201,9 +191,7 @@ export default async function Home() {
               ⭐
             </span>
             <div>
-              <h3 className="font-bold text-gray-900">
-                Quality Products
-              </h3>
+              <h3 className="font-bold text-gray-900">Quality Products</h3>
               <p className="mt-1 text-sm text-gray-500">
                 Explore our product collection
               </p>
@@ -212,7 +200,6 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Categories */}
       <section className="mx-auto max-w-7xl px-6 py-16 sm:px-8 lg:py-20">
         <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -237,7 +224,7 @@ export default async function Home() {
 
         {categories.length > 0 ? (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            {categories.map((category, index) => (
+            {categories.map((category) => (
               <Link
                 key={category}
                 href={`/products?category=${encodeURIComponent(category)}`}
@@ -264,7 +251,6 @@ export default async function Home() {
         )}
       </section>
 
-      {/* Latest products */}
       <section className="bg-white py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-6 sm:px-8">
           <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
@@ -296,12 +282,12 @@ export default async function Home() {
                   href={`/products/${product._id}`}
                   className="group overflow-hidden rounded-2xl border border-gray-200 bg-white transition hover:-translate-y-1 hover:shadow-xl"
                 >
-                  <div className="relative flex h-60 items-center justify-center overflow-hidden bg-gray-50 p-5">
+                  <div className="relative flex h-60 items-center justify-center overflow-hidden rounded-lg bg-gray-100">
                     {product.images[0] ? (
                       <img
                         src={product.images[0]}
                         alt={product.name}
-                        className="h-full w-full object-contain transition duration-300 group-hover:scale-105"
+                        className="h-full w-full object-cover object-center transition duration-300 group-hover:scale-105"
                       />
                     ) : (
                       <span className="text-6xl text-gray-300">📦</span>
@@ -350,7 +336,6 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Closing banner */}
       <section className="mx-auto max-w-7xl px-6 py-16 sm:px-8 lg:py-20">
         <div className="overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 to-indigo-800 px-7 py-12 text-center text-white shadow-lg sm:px-12">
           <p className="text-sm font-bold uppercase tracking-widest text-blue-200">

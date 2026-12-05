@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import useCartStore from "@/store/useCartStore";
 
@@ -35,6 +35,47 @@ export default function CartPage() {
   const cartItems = useCartStore((state) => state.cartItems);
   const removeFromCart = useCartStore((state) => state.removeFromCart);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
+  const setItemStock = useCartStore((state) => state.setItemStock);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadMissingStock() {
+      const itemsWithoutStock = cartItems.filter(
+        (item) => typeof item.stock !== "number"
+      );
+
+      const productIds = [
+        ...new Set(itemsWithoutStock.map((item) => item.productId)),
+      ];
+
+      await Promise.all(
+        productIds.map(async (productId) => {
+          try {
+            const response = await fetch(`/api/products/${productId}`, {
+              cache: "no-store",
+            });
+
+            if (!response.ok) return;
+
+            const data = await response.json();
+
+            if (!cancelled && typeof data.product?.stock === "number") {
+              setItemStock(productId, data.product.stock);
+            }
+          } catch (error) {
+            console.error("Unable to load cart item stock:", error);
+          }
+        })
+      );
+    }
+
+    loadMissingStock();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [cartItems, setItemStock]);
 
   const totalPrice = cartItems.reduce(
     (total, item) => total + item.price * item.quantity,
@@ -50,9 +91,7 @@ export default function CartPage() {
 
         {cartItems.length === 0 ? (
           <div className="rounded-xl bg-white p-10 text-center shadow-sm">
-            <p className="text-lg text-gray-600">
-              Your cart is empty.
-            </p>
+            <p className="text-lg text-gray-600">Your cart is empty.</p>
 
             <Link
               href="/products"
@@ -82,13 +121,23 @@ export default function CartPage() {
                         {item.name}
                       </h2>
 
-                      <p className="mt-1 text-blue-600">
-                        ₹{item.price}
-                      </p>
+                      <p className="mt-1 text-blue-600">₹{item.price}</p>
 
                       {item.variant && (
                         <p className="mt-1 text-sm text-gray-500">
                           Variant: {item.variant}
+                        </p>
+                      )}
+
+                      {typeof item.stock === "number" && (
+                        <p
+                          className={`mt-1 text-xs ${
+                            item.stock > 0 ? "text-gray-500" : "text-red-600"
+                          }`}
+                        >
+                          {item.stock > 0
+                            ? `Available stock: ${item.stock}`
+                            : "Out of stock"}
                         </p>
                       )}
                     </div>
@@ -96,6 +145,8 @@ export default function CartPage() {
 
                   <div className="flex items-center gap-3">
                     <button
+                    title="Decrease quantity"
+                      type="button"
                       onClick={() =>
                         updateQuantity(
                           item.productId,
@@ -103,16 +154,19 @@ export default function CartPage() {
                           item.quantity - 1
                         )
                       }
-                      className="rounded border px-3 py-1 hover:bg-gray-100"
+                      disabled={item.quantity <= 1}
+                      className="rounded border px-3 py-1 text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       -
                     </button>
 
-                    <span className="font-semibold">
+                    <span className="min-w-6 text-center font-semibold text-black">
                       {item.quantity}
                     </span>
 
                     <button
+                    title="Increase quantity"
+                      type="button"
                       onClick={() =>
                         updateQuantity(
                           item.productId,
@@ -120,12 +174,27 @@ export default function CartPage() {
                           item.quantity + 1
                         )
                       }
-                      className="rounded border px-3 py-1 hover:bg-gray-100"
+                      disabled={
+                        typeof item.stock !== "number" ||
+                        item.stock <= 0 ||
+                        item.quantity >= item.stock
+                      }
+                      title={
+                        typeof item.stock !== "number"
+                          ? "Checking available stock..."
+                          : item.stock <= 0
+                            ? "Out of stock"
+                            : item.quantity >= item.stock
+                              ? "Maximum available stock reached"
+                              : "Increase quantity"
+                      }
+                      className="rounded border px-3 py-1 text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       +
                     </button>
 
                     <button
+                      type="button"
                       onClick={() =>
                         removeFromCart(item.productId, item.variant)
                       }
@@ -143,15 +212,13 @@ export default function CartPage() {
             </div>
 
             <div className="mt-8 rounded-xl bg-white p-6 shadow-sm">
-              <h2 className="mb-5 text-xl font-bold">
+              <h2 className="mb-5 text-xl font-bold text-black">
                 Order Summary
               </h2>
 
-              <div className="flex justify-between text-xl font-bold">
+              <div className="flex justify-between text-xl font-bold text-black">
                 <span>Total:</span>
-                <span className="text-blue-600">
-                  ₹{totalPrice}
-                </span>
+                <span>₹{totalPrice}</span>
               </div>
 
               <Link

@@ -61,32 +61,20 @@ export default function ProductListingClient({
 
   const [search, setSearch] = useState(initialFilters.search);
   const [category, setCategory] = useState(initialFilters.category);
-  const [subCategory, setSubCategory] = useState(
-    initialFilters.subCategory
-  );
+  const [subCategory, setSubCategory] = useState(initialFilters.subCategory);
   const [brand, setBrand] = useState(initialFilters.brand);
   const [minPrice, setMinPrice] = useState(initialFilters.minPrice);
   const [maxPrice, setMaxPrice] = useState(initialFilters.maxPrice);
   const [sort, setSort] = useState(initialFilters.sort);
 
-  const [appliedSearch, setAppliedSearch] = useState(
-    initialFilters.search
-  );
-  const [appliedCategory, setAppliedCategory] = useState(
-    initialFilters.category
-  );
+  const [appliedSearch, setAppliedSearch] = useState(initialFilters.search);
+  const [appliedCategory, setAppliedCategory] = useState(initialFilters.category);
   const [appliedSubCategory, setAppliedSubCategory] = useState(
     initialFilters.subCategory
   );
-  const [appliedBrand, setAppliedBrand] = useState(
-    initialFilters.brand
-  );
-  const [appliedMinPrice, setAppliedMinPrice] = useState(
-    initialFilters.minPrice
-  );
-  const [appliedMaxPrice, setAppliedMaxPrice] = useState(
-    initialFilters.maxPrice
-  );
+  const [appliedBrand, setAppliedBrand] = useState(initialFilters.brand);
+  const [appliedMinPrice, setAppliedMinPrice] = useState(initialFilters.minPrice);
+  const [appliedMaxPrice, setAppliedMaxPrice] = useState(initialFilters.maxPrice);
   const [appliedSort, setAppliedSort] = useState(initialFilters.sort);
 
   const [page, setPage] = useState(1);
@@ -153,9 +141,7 @@ export default function ProductListingClient({
 
         if (appliedSearch) params.set("search", appliedSearch);
         if (appliedCategory) params.set("category", appliedCategory);
-        if (appliedSubCategory) {
-          params.set("subCategory", appliedSubCategory);
-        }
+        if (appliedSubCategory) params.set("subCategory", appliedSubCategory);
         if (appliedBrand) params.set("brand", appliedBrand);
         if (appliedMinPrice) params.set("minPrice", appliedMinPrice);
         if (appliedMaxPrice) params.set("maxPrice", appliedMaxPrice);
@@ -219,6 +205,28 @@ export default function ProductListingClient({
     setAppliedSort(sort);
   }
 
+  function clearAllFilters() {
+    setSearch("");
+    setCategory("");
+    setSubCategory("");
+    setBrand("");
+    setMinPrice("");
+    setMaxPrice("");
+    setSort("newest");
+
+    setAppliedSearch("");
+    setAppliedCategory("");
+    setAppliedSubCategory("");
+    setAppliedBrand("");
+    setAppliedMinPrice("");
+    setAppliedMaxPrice("");
+    setAppliedSort("newest");
+
+    setSubCategories([]);
+    setError("");
+    setPage(1);
+  }
+
   return (
     <main className="min-h-screen bg-gray-50 px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-8">
@@ -247,12 +255,13 @@ export default function ProductListingClient({
             </p>
           </div>
 
-          <Link
-            href="/products"
+          <button
+            type="button"
+            onClick={clearAllFilters}
             className="text-sm font-semibold text-blue-600 hover:text-blue-800"
           >
             Clear all filters
-          </Link>
+          </button>
         </div>
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">

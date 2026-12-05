@@ -53,6 +53,9 @@ export default function RegisterPage() {
     }
   };
 
+  const inputClass =
+    "w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-black placeholder:text-gray-500 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100";
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-10">
       <div className="w-full max-w-md rounded-xl bg-white p-8 shadow-md">
@@ -66,15 +69,20 @@ export default function RegisterPage() {
 
         <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5">
           <div>
-            <label className="mb-2 block font-medium text-gray-700">
+            <label
+              htmlFor="register-name"
+              className="mb-2 block font-medium text-gray-700"
+            >
               Full Name
             </label>
 
             <input
               {...register("name")}
+              id="register-name"
               type="text"
               placeholder="Enter your name"
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-600"
+              autoComplete="name"
+              className={inputClass}
             />
 
             {errors.name && (
@@ -85,15 +93,20 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label className="mb-2 block font-medium text-gray-700">
+            <label
+              htmlFor="register-email"
+              className="mb-2 block font-medium text-gray-700"
+            >
               Email
             </label>
 
             <input
               {...register("email")}
+              id="register-email"
               type="email"
               placeholder="Enter your email"
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-600"
+              autoComplete="email"
+              className={inputClass}
             />
 
             {errors.email && (
@@ -104,15 +117,20 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label className="mb-2 block font-medium text-gray-700">
+            <label
+              htmlFor="register-password"
+              className="mb-2 block font-medium text-gray-700"
+            >
               Password
             </label>
 
             <input
               {...register("password")}
+              id="register-password"
               type="password"
               placeholder="Create a password"
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-600"
+              autoComplete="new-password"
+              className={inputClass}
             />
 
             {errors.password && (
@@ -137,7 +155,10 @@ export default function RegisterPage() {
 
         <p className="mt-6 text-center text-gray-600">
           Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-blue-600 hover:underline">
+          <Link
+            href="/login"
+            className="font-semibold text-blue-600 hover:underline"
+          >
             Login
           </Link>
         </p>

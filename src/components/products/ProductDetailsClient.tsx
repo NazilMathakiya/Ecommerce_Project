@@ -444,6 +444,7 @@ export default function ProductDetailsClient({
                 image: productImages[0] || "📦",
                 variant: selectedVariant,
                 quantity,
+                stock: product.stock,
               })
             }
             disabled={product.stock <= 0}

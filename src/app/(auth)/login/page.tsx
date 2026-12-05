@@ -17,7 +17,6 @@ function getCallbackUrl() {
   const params = new URLSearchParams(window.location.search);
   const callbackUrl = params.get("callbackUrl");
 
-  // Only allow safe internal paths.
   if (
     callbackUrl &&
     callbackUrl.startsWith("/") &&
@@ -73,6 +72,9 @@ export default function LoginPage() {
     });
   };
 
+  const inputClass =
+    "w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-black placeholder:text-gray-500 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100";
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-10">
       <div className="w-full max-w-md rounded-xl bg-white p-8 shadow-md">
@@ -86,15 +88,20 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5">
           <div>
-            <label className="mb-2 block font-medium text-gray-700">
+            <label
+              htmlFor="login-email"
+              className="mb-2 block font-medium text-gray-700"
+            >
               Email
             </label>
 
             <input
               {...register("email")}
+              id="login-email"
               type="email"
               placeholder="Enter your email"
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-600"
+              autoComplete="email"
+              className={inputClass}
             />
 
             {errors.email && (
@@ -105,15 +112,20 @@ export default function LoginPage() {
           </div>
 
           <div>
-            <label className="mb-2 block font-medium text-gray-700">
+            <label
+              htmlFor="login-password"
+              className="mb-2 block font-medium text-gray-700"
+            >
               Password
             </label>
 
             <input
               {...register("password")}
+              id="login-password"
               type="password"
               placeholder="Enter your password"
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-600"
+              autoComplete="current-password"
+              className={inputClass}
             />
 
             {errors.password && (
@@ -151,7 +163,7 @@ export default function LoginPage() {
         </button>
 
         <p className="mt-6 text-center text-gray-600">
-          Don't have an account?{" "}
+          Don&apos;t have an account?{" "}
           <Link
             href="/register"
             className="font-semibold text-blue-600 hover:underline"
